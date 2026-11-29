@@ -15,6 +15,7 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.Solvable
 public import Mathlib.GroupTheory.Sylow
 public import Mathlib.Order.Radical
+public import Mathlib.GroupTheory.QuotientGroup.Defs
 
 /-!
 Project Two.
@@ -26,7 +27,7 @@ def IsPiNumber (s : Set ℕ) (n : ℕ) : Prop :=
   ∀ {p : ℕ}, Nat.Prime p → p ∣ n → p ∈ s
 
 def IsPiPrimeNumber (s : Set ℕ) (n : ℕ) : Prop :=
-  sorry
+  ∀ {p : ℕ}, p ∈ s → ¬ (p ∣ n)
 
 structure PiSubgroup (G : Type*) [Group G] (s : Set ℕ) extends Subgroup G where
   is_pi_num : IsPiNumber s (Nat.card toSubgroup)
@@ -93,29 +94,32 @@ lemma div_pi_num_is_pi_num {s : Set ℕ} {m n : ℕ} (hn : IsPiNumber s n) (hmn 
   fun hp hpm ↦ hn hp (dvd_trans hpm hmn)
 
 open scoped IsMulCommutative in
-lemma mul_pow_is_one {H : Type*} [Group H] [IsMulCommutative H] {p : ℕ} {a b : H}
+lemma mul_pow_is_one {G : Type*} [Group G] [IsMulCommutative G] {p : ℕ} {a b : G}
     (ha : a ^ p = 1) (hb : b ^ p = 1) : (a * b) ^ p = 1 := by
   rw [mul_pow, ha, hb, one_mul]
 
 open scoped IsMulCommutative in
-lemma inv_pow_is_one {H : Type*} [Group H] [IsMulCommutative H] {p : ℕ} {a : H}
+lemma inv_pow_is_one {G : Type*} [Group G] [IsMulCommutative G] {p : ℕ} {a : G}
     (ha : a ^ p = 1) : a⁻¹ ^ p = 1 := by
   rw [inv_pow, ha, inv_one]
 
+-- Means don't have to worry about diamonds with Subgroup N and CommGroup N in later theorems
+-- if don't open scoped IsMulCommutative
 def PowSubgroup (p : ℕ) (G : Type*) [Group G] [IsMulCommutative G] : Subgroup G where
   carrier := {x | x ^ p = 1}
   one_mem' := by simp
   mul_mem' := fun ha hb ↦ mul_pow_is_one ha hb
   inv_mem' := fun ha ↦ inv_pow_is_one ha
 
+-- Included another simp lemma and then removed it remember
 @[simp]
-lemma in_pow_subgroup {G : Type*} [CommGroup G] (p : ℕ) (x : G) :
+lemma in_pow_subgroup {G : Type*} [Group G] [IsMulCommutative G] (p : ℕ) (x : G) :
     x ∈ PowSubgroup p G ↔ x ^ p = 1 := by
   rfl
 
 /-- For a commutative group `G` and any `p : ℕ` we have that `PowSubgroup p G` is characteristic
 in `G`. -/
-instance pow_subgroup_is_char (G : Type*) [CommGroup G] (p : ℕ) :
+instance pow_subgroup_is_char (G : Type*) [Group G] [IsMulCommutative G] (p : ℕ) :
     (PowSubgroup p G).Characteristic := by
   refine Subgroup.characteristic_iff_map_le.2 (fun f x ⟨y, hy, hyx⟩ ↦ ?_)
   simp only [SetLike.mem_coe, in_pow_subgroup] at hy ⊢
@@ -132,9 +136,9 @@ theorem min_norm_in_solv_is_comm {G : Type*} [Group G] {N : Subgroup G} [N.Norma
 
 /-- In a commutative group `G`, we have that if `p ∣ Nat.card G` then `PowSubgroup p G` is not
 the trivial subgroup. -/
-lemma pow_subgr_divisor_not_bot {G : Type*} [Finite G] [CommGroup G] {p : ℕ} (h : p ∣ Nat.card G)
-    (hp : Nat.Prime p) : PowSubgroup p G ≠ ⊥ := by
-  let : Fact p.Prime := ⟨hp⟩
+lemma pow_subgr_divisor_not_bot {G : Type*} [Finite G] [Group G] [IsMulCommutative G]
+    {p : ℕ} (h : p ∣ Nat.card G) (hp : Nat.Prime p) : PowSubgroup p G ≠ ⊥ := by
+  let : Fact p.Prime := ⟨hp⟩ -- Cauchy theorem uses instance of being prime
   rcases exists_prime_orderOf_dvd_card' p h with ⟨x, hx⟩
   rw [orderOf_eq_prime_iff] at hx
   simp only [ne_eq, (PowSubgroup p G).ne_bot_iff_exists_ne_one, Subtype.exists, Subgroup.mk_eq_one,
@@ -166,29 +170,41 @@ lemma subgroup_not_bot_subtype_not_bot {G : Type*} [Group G] {H : Subgroup G} {K
     (h : K ≠ ⊥) : K.map H.subtype ≠ ⊥ := by
   simpa [(K.map_eq_bot_iff_of_injective (H.subtype_injective)).not]
 
-open scoped IsMulCommutative in
+lemma pow_subgroup_is_whole_subgroup {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
+    [Group.IsSolvable G] [IsMulCommutative N] {p : ℕ} (_hNbot : N ≠ ⊥) (hNmin : ∀ K : Subgroup G,
+    K.Normal → K ≤ N → (K = ⊥) ∨ (K = N)) (hpdiv : p ∣ Nat.card N) (hpprime : p.Prime) :
+    (PowSubgroup p N).map N.subtype = N := by
+  apply (hNmin ((PowSubgroup p N).map N.subtype) (pow_subgroup_normal_in_larger_group p N)
+    (Subgroup.map_subtype_le (PowSubgroup p N))).resolve_left
+  exact (subgroup_not_bot_subtype_not_bot (pow_subgr_divisor_not_bot hpdiv hpprime))
+
+lemma pow_subgroup_whole_group_order {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
+    [Group.IsSolvable G] [IsMulCommutative N] {p : ℕ} (hNbot : N ≠ ⊥) (hNmin : ∀ K : Subgroup G,
+    K.Normal → K ≤ N → (K = ⊥) ∨ (K = N)) (hpdiv : p ∣ Nat.card N) (hpprime : p.Prime)
+    (x : N) : x ^ p = 1 := by
+  -- Coerced type contains element of type G and the fact that
+  -- this element is contained in N
+  rcases x with ⟨a, ha⟩
+  -- x ∈ N means that it is in PowSubgroup p N as these are equal (coerced)
+  rw [← (pow_subgroup_is_whole_subgroup hNbot hNmin hpdiv hpprime)] at ha
+  simp only [Subgroup.mem_map, in_pow_subgroup, Subgroup.subtype_apply, Subtype.exists,
+    SubmonoidClass.mk_pow, Subgroup.mk_eq_one, exists_and_left, exists_prop,
+    exists_eq_right_right] at ha ⊢
+  exact ha.1
+
+/-- Given a solvable group `G` and a minimal normal subgroup `N` we have that `N` is a
+p-group for some prime `p`. -/
 theorem elementary_abelian {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
     [Group.IsSolvable G] (hNbot : N ≠ ⊥) (hNmin : ∀ K : Subgroup G,
     K.Normal → K ≤ N → (K = ⊥) ∨ (K = N)) : ∃ p : ℕ, p.Prime ∧ IsPGroup p N := by
   let : IsMulCommutative N := min_norm_in_solv_is_comm hNbot hNmin
   rcases non_triv_subgr_has_prime_div hNbot with ⟨p, hpprime, hpdiv⟩
   refine Exists.intro p ⟨hpprime, fun x ↦ Exists.intro 1 ?_⟩
-  have : (PowSubgroup p N).map N.subtype = N := by
-    apply (hNmin ((PowSubgroup p N).map N.subtype) (pow_subgroup_normal_in_larger_group p N)
-    (Subgroup.map_subtype_le (PowSubgroup p N))).resolve_left
-    exact (subgroup_not_bot_subtype_not_bot (pow_subgr_divisor_not_bot hpdiv hpprime))
   rw [pow_one]
-  have what : ∀ y : G, y ∈ N → y ^ p = 1 := by
-    rw [← this]
-    intro y hy
-    simp only [Subgroup.mem_map, in_pow_subgroup, Subgroup.subtype_apply, Subtype.exists,
-      SubmonoidClass.mk_pow, Subgroup.mk_eq_one, exists_and_left, exists_prop,
-      exists_eq_right_right] at hy
-    exact hy.1 -- Check coercions
-  have what1 : (x : G) ^ p = 1 := by
-    exact what x x.2
-  norm_cast at what1
+  exact pow_subgroup_whole_group_order hNbot hNmin hpdiv hpprime x
 
+/-- Given a solvable group `G` and a minimal normal subgroup `N` we have that `N` has
+prime power order. -/
 lemma prime_power_order {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
     [Group.IsSolvable G] (hNbot : N ≠ ⊥) (hNmin : ∀ K : Subgroup G,
     K.Normal → K ≤ N → (K = ⊥) ∨ (K = N)) : ∃ p, p.Prime ∧ (∃ n : ℕ, (Nat.card N) = p ^ n) := by
@@ -210,3 +226,6 @@ lemma whatnmnm (G : Type*) [Group G] [Finite G] [Group.IsSolvable G] (s : Set �
     1 = 1 := by
   rcases hall_existence G s with ⟨H, h⟩
   sorry
+
+variable {G : Type*} [Group G] {N : Subgroup G} [N.Normal]
+#check G ⧸ N
