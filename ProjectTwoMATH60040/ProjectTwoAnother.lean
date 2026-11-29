@@ -206,3 +206,8 @@ lemma solvable_ext_splits {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.N
   constructor
   · sorry
   · exact hK.disjoint -- dot notation makes this very nice
+
+lemma induction_one {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {s : Set ℕ}
+    (hs : s.Nonempty) (hG : Nat.card G = 1) : Nonempty (HallPiSubgroup G s) := by
+  sorry
+end otherStuff
