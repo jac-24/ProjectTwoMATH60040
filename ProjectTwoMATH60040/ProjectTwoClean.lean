@@ -29,51 +29,56 @@ def IsPiNumber (s : Set ℕ) (n : ℕ) : Prop :=
 def IsPiPrimeNumber (s : Set ℕ) (n : ℕ) : Prop :=
   ∀ {p : ℕ}, p ∈ s → ¬ (p ∣ n)
 
-structure PiSubgroup (G : Type*) [Group G] (s : Set ℕ) extends Subgroup G where
-  is_pi_num : IsPiNumber s (Nat.card toSubgroup)
+def IsPiSubgroup {G : Type*} [Group G] (s : Set ℕ) (H : Subgroup G) : Prop :=
+  IsPiNumber s (Nat.card H)
 
-instance {G : Type*} [Group G] {s : Set ℕ} : CoeOut (PiSubgroup G s) (Subgroup G) :=
-  ⟨fun H ↦ H.toSubgroup⟩
+def IsHallSubgroup {G : Type*} [Group G] (H : Subgroup G) : Prop :=
+  (Nat.card H).Coprime (H.index)
 
-structure HallSubgroup (G : Type*) [Group G] extends Subgroup G where
-  coprime_index : Nat.Coprime (Nat.card toSubgroup) (toSubgroup.index)
+structure IsHallPiSubgroup {G : Type*} [Group G] (s : Set ℕ) (H : Subgroup G) where
+  pi_subgroup : IsPiSubgroup s H
+  hall_subgroup : IsHallSubgroup H
 
-instance {G : Type*} [Group G] : CoeOut (HallSubgroup G) (Subgroup G) :=
-  ⟨fun H ↦ H.toSubgroup⟩
+lemma hall_pi_pi_num {G : Type*} [Group G] {s : Set ℕ} {H : Subgroup G}
+    (h : IsHallPiSubgroup s H) : IsPiNumber s (Nat.card H) := h.pi_subgroup
 
-structure HallPiSubgroup (G : Type*) [Group G] (s : Set ℕ) extends PiSubgroup G s, HallSubgroup G
+lemma hall_pi_coprime_index {G : Type*} [Group G] {s : Set ℕ} {H : Subgroup G}
+    (h : IsHallPiSubgroup s H) : (Nat.card H).Coprime (H.index) := h.hall_subgroup
 
-instance {G : Type*} [Group G] {s : Set ℕ} : CoeOut (HallPiSubgroup G s) (PiSubgroup G s) :=
-  ⟨fun H ↦ H.toPiSubgroup⟩
-
-instance {G : Type*} [Group G] {s : Set ℕ} : CoeOut (HallPiSubgroup G s) (HallSubgroup G) :=
-  ⟨fun H ↦ H.toHallSubgroup⟩
-
-lemma hall_coprime_index {G : Type*} [Group G] (H : HallSubgroup G) :
-    (Nat.card H).Coprime (H.index) := H.coprime_index
-
--- Slowing down file? All these coercion instances
-lemma what {G : Type*} [Group G] {s : Set ℕ} (H : HallPiSubgroup G s) :
-    (Nat.card H).Coprime (H.index) := hall_coprime_index (H : HallSubgroup G)
-
-structure IsMinimalNormal {G : Type*} [Group G] (N : Subgroup G) where
+structure IsNonTrivNormal {G : Type*} [Group G] (N : Subgroup G) where
   normal : N.Normal
   not_bot : N ≠ ⊥
-  min_norm {K : Subgroup G} [K.Normal] : K ≤ N → ((K = ⊥) ∨ (K = N))
 
-lemma is_min_norm_norm {G : Type*} [Group G] (N : Subgroup G) (hN : IsMinimalNormal N) :
-    N.Normal := hN.normal
-
-lemma is_min_norm_not_bot {G : Type*} [Group G] {N : Subgroup G}
-    (hN : IsMinimalNormal N) : N ≠ ⊥ := hN.not_bot
-
-lemma is_min_norm_containment {G : Type*} [Group G] {N K : Subgroup G}
-    [K.Normal] (hN : IsMinimalNormal N) (hKN : K ≤ N) (hK : K ≠ ⊥) : K = N :=
-  (hN.min_norm hKN).resolve_left hK
-
-lemma exists_min_normal {G : Type*} [Group G] [Nontrivial G] [Finite G] :
-    ∃ N : Subgroup G, IsMinimalNormal N := by
+@[simp]
+lemma non_triv_norm_iff {G : Type*} [Group G] (N : Subgroup G) :
+    IsNonTrivNormal N ↔ (N.Normal ∧ N ≠ ⊥) := by
   sorry
+
+/-- In any nontrivial group `G` we have that `⊤ : Subgroup G` is a nontrivial normal
+subgroup. -/
+lemma top_non_triv_norm (G : Type*) [Nontrivial G] [Group G] : IsNonTrivNormal (⊤ : Subgroup G)
+    := by simp
+
+/-- In any finite nontrivial group `G` we have that there exists a minimal normal subgroup
+of `G`. -/
+theorem exists_min_norm_subgroup (G : Type*) [Group G] [Finite G] [Nontrivial G] : ∃ N : Subgroup G,
+    Minimal (IsNonTrivNormal) N :=
+  exists_minimal_of_wellFoundedLT IsNonTrivNormal (Exists.intro ⊤ (top_non_triv_norm G))
+
+lemma min_norm_containment {G : Type*} [Group G] {N : Subgroup G} (hN : Minimal IsNonTrivNormal N)
+    {K : Subgroup G} (hK : IsNonTrivNormal K) (hKN : K ≤ N) : K = N := by
+  symm
+  rw [minimal_iff] at hN
+  exact hN.2 hK hKN
+
+lemma is_min_norm_is_non_triv_norm {G : Type*} [Group G] (N : Subgroup G)
+    (hN : Minimal IsNonTrivNormal N) : IsNonTrivNormal N := hN.1
+
+lemma is_min_norm_norm {G : Type*} [Group G] (N : Subgroup G) (hN : Minimal IsNonTrivNormal N) :
+    N.Normal := (is_min_norm_is_non_triv_norm N hN).normal
+
+lemma is_min_norm_not_bot {G : Type*} [Group G] (N : Subgroup G)
+    (hN : Minimal IsNonTrivNormal N) : N ≠ ⊥ := (is_min_norm_is_non_triv_norm N hN).not_bot
 
 /-- If `m n : ℕ` are π-numbers then so is `m * n`. -/
 lemma pi_num_clos_mul {s : Set ℕ} {m n : ℕ} (hm : IsPiNumber s m) (hn : IsPiNumber s n) :
@@ -215,7 +220,7 @@ lemma prime_power_order {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Nor
   exact hpgr
 
 theorem hall_existence (G : Type*) [Group G] [Finite G] [Group.IsSolvable G] (s : Set ℕ) :
-    Nonempty (HallPiSubgroup G s) := by
+    ∃ H : Subgroup G, IsHallPiSubgroup s H := by
   induction Nat.card G using Nat.strong_induction_on generalizing G with
   | ind n hind =>
     by_cases h : n > 1

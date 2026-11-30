@@ -75,8 +75,12 @@ namespace theoremSection
 
 variable {s : Set ℕ} {G : Type*} [Group G] (H : Subgroup G)
 
-lemma inv_pow_is_one' {p : ℕ} {a b : G} (ha : a ∈ H) (hb : b ∈ H) : (a * b) ^ p = 1 := by
-  sorry
+open scoped IsMulCommutative in
+lemma mul_pow_is_one [IsMulCommutative H] {p : ℕ} {a b : G} (ha : a ∈ H) (hb : b ∈ H)
+    (hap : a ^ p = 1) (hbp : b ^ p = 1) : (a * b) ^ p = 1 := by
+  rw [Commute.mul_pow, hap, hbp, mul_one]
+  
+
 
 lemma inv_pow_is_one {p : ℕ} {a : G} (ha : a ^ p = 1) : (a⁻¹) ^ p = 1 := by
   rw [inv_pow, ha, inv_one]
@@ -91,7 +95,7 @@ into helper lemmas. Do they exist already?
 -- Commutativity to be able to swap product in (a * b) ^ p requires the whole group to be
 -- commutative so isn't that easy to restrict it the subgroup case where subgroup commutative
 -- but the whole group isn't
-def PowSubgroup [CommGroup H] (p : ℕ) : Subgroup G where
+def PowSubgroup [IsMulCommutative H] (p : ℕ) : Subgroup G where
   carrier := {x ∈ H | x ^ p = 1}
   one_mem' := by simp
   mul_mem' := by
@@ -99,20 +103,17 @@ def PowSubgroup [CommGroup H] (p : ℕ) : Subgroup G where
     simp only [Set.mem_ofPred_eq] at ha hb ⊢
     constructor
     · exact H.mul_mem' ha.1 hb.1
-    · sorry
+    · exact mul_pow_is_one H ha.1 hb.1 ha.2 hb.2
   inv_mem' := fun ha ↦ ⟨H.inv_mem ha.1, inv_pow_is_one ha.2⟩
 
-lemma pow_subgr_in_subgr {x : G} [CommGroup H] (p : ℕ) (hx : x ∈ PowSubgroup H p) :
+lemma pow_subgr_in_subgr {x : G} [IsMulCommutative H] (p : ℕ) (hx : x ∈ PowSubgroup H p) :
     x ∈ H := hx.1
 
-lemma pow_subgr_pow_p {x : G} [CommGroup H] (p : ℕ) (hx : x ∈ PowSubgroup H p) :
+lemma pow_subgr_pow_p {x : G} [IsMulCommutative H] (p : ℕ) (hx : x ∈ PowSubgroup H p) :
     x ^ p = 1 := hx.2
 
-def PowSubgroup' (H : Type*) [CommGroup H] (p : ℕ) : Subgroup H :=
-  (zpowGroupHom p).ker
-
 @[simp]
-lemma in_pow_subgroup [CommGroup H] (x : G) (p : ℕ) :
+lemma in_pow_subgroup [IsMulCommutative H] (x : G) (p : ℕ) :
     x ∈ PowSubgroup H p ↔ (x ∈ H ∧ x ^ p = 1) := by
   rfl
 
@@ -126,7 +127,7 @@ f preserves multiplication.
 -- zpowGroupHom
 -- Characteristic in H not G. Cannot really write this though, Subgroup.characteristic takes
 -- G as the group as H : Subgroup G
-lemma powsubgroup_is_char [CommGroup H] (p : ℕ) : Subgroup.Characteristic (PowSubgroup H p) := by
+lemma powsubgroup_is_char [IsMulCommutative H] (p : ℕ) : Subgroup.Characteristic (PowSubgroup H p) := by
   apply Subgroup.characteristic_iff_map_le.2
   intro f x ⟨y, hy, hyx⟩
   simp only [SetLike.mem_coe, in_pow_subgroup] at hy ⊢
