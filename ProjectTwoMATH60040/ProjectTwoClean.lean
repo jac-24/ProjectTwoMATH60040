@@ -26,14 +26,48 @@ Project Two.
 def IsPiNumber (s : Set ℕ) (n : ℕ) : Prop :=
   ∀ {p : ℕ}, p.Prime → p ∣ n → p ∈ s
 
+def IsPiPrimeNumber (s : Set ℕ) (n : ℕ) : Prop :=
+  ∀ {p : ℕ}, p.Prime → p ∣ n → p ∉ s
+
+/-- If a prime divides a π-number then it must be in π. -/
+lemma prime_div_pi_num {s : Set ℕ} {p n : ℕ} (hp : p.Prime) (hn : IsPiNumber s n)
+    (hnp : p ∣ n) : p ∈ s := hn hp hnp
+
+/-- If a prime divides a π'-number then it must not be in π. -/
+lemma prime_div_pi_prime_num {s : Set ℕ} {p n : ℕ} (hp : p.Prime) (hn : IsPiPrimeNumber s n)
+    (hnp : p ∣ n) : p ∉ s := hn hp hnp
+
 lemma in_pi_is_pi_num {s : Set ℕ} {p : ℕ} {a : ℕ} (hs : p ∈ s) (hp : p.Prime) :
     IsPiNumber s (p ^ a) := by
   intro n hn hnp
   rw [Nat.prime_eq_prime_of_dvd_pow hn hp hnp]
   exact hs
 
-def IsPiPrimeNumber (s : Set ℕ) (n : ℕ) : Prop :=
-  ∀ {p : ℕ}, p.Prime → p ∣ n → p ∉ s
+/-- If `m n : ℕ` are π-numbers then so is `m * n`. -/
+lemma pi_num_clos_mul {s : Set ℕ} {m n : ℕ} (hm : IsPiNumber s m) (hn : IsPiNumber s n) :
+    IsPiNumber s (m * n) := by
+  intro p hp hmn
+  rcases (hp.dvd_or_dvd hmn) with hpm | hpn
+  · exact hm hp hpm
+  · exact hn hp hpn
+
+/-- `1 : ℕ` is a π-number for any non-empty set of primes `s`. -/
+lemma one_is_pi_num {s : Set ℕ} : IsPiNumber s 1 := by
+  intro p hp hp_one
+  by_contra hs
+  exact hp.not_dvd_one hp_one
+
+lemma div_pi_num_is_pi_num {s : Set ℕ} {m n : ℕ} (hn : IsPiNumber s n) (hmn : m ∣ n) :
+    IsPiNumber s m :=
+  fun hp hpm ↦ hn hp (dvd_trans hpm hmn)
+
+lemma pi_num_pi_prime_num_coprime {m n : ℕ} {s : Set ℕ} (hm : IsPiNumber s m)
+    (hn : IsPiPrimeNumber s n) : m.Coprime n := by
+  by_contra h
+  rw [Nat.Prime.not_coprime_iff_dvd] at h
+  rcases h with ⟨p, hpprime, hpm, hpn⟩
+  apply prime_div_pi_prime_num hpprime hn hpn
+  exact prime_div_pi_num hpprime hm hpm
 
 def IsPiSubgroup {G : Type*} [Group G] (s : Set ℕ) (H : Subgroup G) : Prop :=
   IsPiNumber s (Nat.card H)
@@ -45,25 +79,28 @@ lemma pi_subgroup_pi_num {G : Type*} [Group G] (s : Set ℕ) (H : Subgroup G) :
 def IsHallSubgroup {G : Type*} [Group G] (H : Subgroup G) : Prop :=
   (Nat.card H).Coprime (H.index)
 
-@[simp]
 lemma hall_subgroup_coprime_index {G : Type*} [Group G] (H : Subgroup G) :
-    IsHallSubgroup H ↔ (Nat.card H).Coprime (H.index) := by rfl
+  IsHallSubgroup H ↔ (Nat.card H).Coprime (H.index) := by rfl
 
 structure IsHallPiSubgroup {G : Type*} [Group G] (s : Set ℕ) (H : Subgroup G) where
   pi_subgroup : IsPiSubgroup s H
-  hall_subgroup : IsHallSubgroup H
+  hall_subgroup : IsPiPrimeNumber s (H.index)
 
 lemma hall_pi_pi_num {G : Type*} [Group G] {s : Set ℕ} {H : Subgroup G}
     (h : IsHallPiSubgroup s H) : IsPiNumber s (Nat.card H) := h.pi_subgroup
 
 lemma hall_pi_coprime_index {G : Type*} [Group G] {s : Set ℕ} {H : Subgroup G}
-    (h : IsHallPiSubgroup s H) : (Nat.card H).Coprime (H.index) := h.hall_subgroup
+    (h : IsHallPiSubgroup s H) : IsPiPrimeNumber s (H.index) := h.hall_subgroup
+
+lemma hall_pi_subgroup_hall_subgroup {G : Type*} [Group G] {s : Set ℕ} {H : Subgroup G}
+    (h : IsHallPiSubgroup s H) : IsHallSubgroup H := by
+  sorry
 
 structure IsNonTrivNormal {G : Type*} [Group G] (N : Subgroup G) where
   normal : N.Normal
   not_bot : N ≠ ⊥
 
-@[simp]
+@[simp] -- Maybe def instead of structure for better definitional equality
 lemma non_triv_norm_iff {G : Type*} [Group G] (N : Subgroup G) :
     IsNonTrivNormal N ↔ (N.Normal ∧ N ≠ ⊥) := by
   sorry
@@ -93,24 +130,6 @@ lemma is_min_norm_norm {G : Type*} [Group G] (N : Subgroup G) (hN : Minimal IsNo
 
 lemma is_min_norm_not_bot {G : Type*} [Group G] (N : Subgroup G)
     (hN : Minimal IsNonTrivNormal N) : N ≠ ⊥ := (is_min_norm_is_non_triv_norm N hN).not_bot
-
-/-- If `m n : ℕ` are π-numbers then so is `m * n`. -/
-lemma pi_num_clos_mul {s : Set ℕ} {m n : ℕ} (hm : IsPiNumber s m) (hn : IsPiNumber s n) :
-    IsPiNumber s (m * n) := by
-  intro p hp hmn
-  rcases (hp.dvd_or_dvd hmn) with hpm | hpn
-  · exact hm hp hpm
-  · exact hn hp hpn
-
-/-- `1 : ℕ` is a π-number for any non-empty set of primes `s`. -/
-lemma one_is_pi_num {s : Set ℕ} : IsPiNumber s 1 := by
-  intro p hp hp_one
-  by_contra hs
-  exact hp.not_dvd_one hp_one
-
-lemma div_pi_num_is_pi_num {s : Set ℕ} {m n : ℕ} (hn : IsPiNumber s n) (hmn : m ∣ n) :
-    IsPiNumber s m :=
-  fun hp hpm ↦ hn hp (dvd_trans hpm hmn)
 
 open scoped IsMulCommutative in
 lemma mul_pow_is_one {G : Type*} [Group G] [IsMulCommutative G] {p : ℕ} {a b : G}
@@ -280,13 +299,10 @@ lemma index {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal] (M : Su
   M.index_comap_of_surjective QuotientGroup.mk_surjective
 
 lemma induction_hall_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
-    {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hN : Nat.card N = p ^ a)
-    (hM : IsHallPiSubgroup s M) (hp : p ∈ s) (hpprime : p.Prime) :
-    IsHallSubgroup (M.comap (QuotientGroup.mk' N)) := by
-  rw [hall_subgroup_coprime_index, order_of_subgroup M, index M, hN]
-  apply Nat.Coprime.mul_left
-  · sorry
-  · exact hM.hall_subgroup
+    {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M) :
+    IsPiPrimeNumber s (M.comap (QuotientGroup.mk' N)).index := by
+  rw [index M]
+  exact hM.hall_subgroup
 
 theorem hall_existence (G : Type*) [Group G] [Finite G] [Group.IsSolvable G] (s : Set ℕ) :
     ∃ H : Subgroup G, IsHallPiSubgroup s H := by
@@ -304,6 +320,6 @@ theorem hall_existence (G : Type*) [Group G] [Finite G] [Group.IsSolvable G] (s 
       let H := M.comap (QuotientGroup.mk' N) -- This M is some H/N, N ≤ H ≤ G
       by_cases hs : p ∈ s
       · refine Exists.intro H ⟨induction_pi_subgroup_p_in_s ha2 hM hs hpprime,
-          induction_hall_subgroup_p_in_s ha2 hM hs hpprime⟩
+          induction_hall_subgroup_p_in_s hM⟩ -- Can move this out of p ∈ s, maybe do it?
       · sorry
     · sorry
