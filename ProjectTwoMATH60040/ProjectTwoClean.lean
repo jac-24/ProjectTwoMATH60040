@@ -43,9 +43,23 @@ lemma in_pi_is_pi_num {s : Set ℕ} {p : ℕ} {a : ℕ} (hs : p ∈ s) (hp : p.P
   rw [Nat.prime_eq_prime_of_dvd_pow hn hp hnp]
   exact hs
 
+lemma in_pi_prime_is_pi_prime_num {s : Set ℕ} {p : ℕ} {a : ℕ} (hs : p ∉ s)
+    (hp : p.Prime) : IsPiPrimeNumber s (p ^ a) := by
+  intro n hn hnp
+  rw [Nat.prime_eq_prime_of_dvd_pow hn hp hnp]
+  exact hs
+
 /-- If `m n : ℕ` are π-numbers then so is `m * n`. -/
 lemma pi_num_clos_mul {s : Set ℕ} {m n : ℕ} (hm : IsPiNumber s m) (hn : IsPiNumber s n) :
     IsPiNumber s (m * n) := by
+  intro p hp hmn
+  rcases (hp.dvd_or_dvd hmn) with hpm | hpn
+  · exact hm hp hpm
+  · exact hn hp hpn
+
+-- Just a repeat of above, maybe replace by arbitary proposition on primes
+lemma pi_prime_num_clos_mul {s : Set ℕ} {m n : ℕ} (hm : IsPiPrimeNumber s m)
+    (hn : IsPiPrimeNumber s n) : IsPiPrimeNumber s (m * n) := by
   intro p hp hmn
   rcases (hp.dvd_or_dvd hmn) with hpm | hpn
   · exact hm hp hpm
@@ -283,7 +297,15 @@ lemma order_quotient_lt_order_group {G : Type*} [Group G] [Finite G] {N : Subgro
 lemma order_of_subgroup {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
     (M : Subgroup (G ⧸ N)) : Nat.card (M.comap (QuotientGroup.mk' N)) =
     (Nat.card N) * (Nat.card M) := by
+  symm
+  nth_rw 1 [← QuotientGroup.ker_mk' N]
   sorry
+
+lemma wjethk {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal] :
+    Nat.card G = (Nat.card N) * (Nat.card (G ⧸ N)) := by
+  nth_rw 1 [← QuotientGroup.ker_mk' N]
+  symm
+  apply Subgroup.card_ker_mul_card_of_surjective QuotientGroup.mk_surjective
 
 lemma induction_pi_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
     {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hN : Nat.card N = p ^ a)
@@ -304,6 +326,37 @@ lemma induction_hall_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgr
   rw [index M]
   exact hM.hall_subgroup
 
+lemma induction_pi_subgroup_p_not_in_s {G : Type*} [Group G] [Finite G] {N K : Subgroup G}
+    [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (_hN : Nat.card N = p ^ a)
+    (hK : Nat.card K = Nat.card M) (hM : IsHallPiSubgroup s M) (_hp : p ∉ s)
+    (_hpprime : p.Prime) : IsPiSubgroup s K := by
+  rw [pi_subgroup_pi_num, hK]
+  exact hM.pi_subgroup
+
+lemma induction_hall_subgroup_p_not_in_s {G : Type*} [Group G] [Finite G] {N K : Subgroup G}
+    [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hN : Nat.card N = p ^ a)
+    (hK : Nat.card K = Nat.card M) (hM : IsHallPiSubgroup s M) (hp : p ∉ s)
+    (hpprime : p.Prime) : IsPiPrimeNumber s K.index := by
+  have : K.index = (M.comap (QuotientGroup.mk' N)).index * Nat.card N := by sorry
+  rw [this, index M, hN]
+  apply pi_prime_num_clos_mul hM.hall_subgroup
+  exact (in_pi_prime_is_pi_prime_num hp hpprime)
+  -- Why can't make this one exact? Unfolding definition
+
+lemma schur_zassenhaus {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
+    [N.Normal] (hN : (Nat.card N).Coprime N.index) :
+    ∃ K : Subgroup G, (Nat.card K) = Nat.card (G ⧸ N) := by
+  rcases N.exists_left_complement'_of_coprime hN with ⟨K, hK⟩
+  refine Exists.intro K ?_
+  rw [← mul_right_cancel_iff_of_pos ?_, Subgroup.IsComplement'.card_mul_card hK,
+    Subgroup.card_eq_card_quotient_mul_card_subgroup]
+  exact Nat.card_pos
+
+lemma really_want {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
+    [N.Normal] {M : Subgroup (G ⧸ N)} (hN : (Nat.card N).Coprime (Nat.card M)) :
+    ∃ K : Subgroup G, Nat.card K = Nat.card M := by
+  sorry
+
 theorem hall_existence (G : Type*) [Group G] [Finite G] [Group.IsSolvable G] (s : Set ℕ) :
     ∃ H : Subgroup G, IsHallPiSubgroup s H := by
   induction hcard : Nat.card G using Nat.strong_induction_on generalizing G with
@@ -321,5 +374,9 @@ theorem hall_existence (G : Type*) [Group G] [Finite G] [Group.IsSolvable G] (s 
       by_cases hs : p ∈ s
       · refine Exists.intro H ⟨induction_pi_subgroup_p_in_s ha2 hM hs hpprime,
           induction_hall_subgroup_p_in_s hM⟩ -- Can move this out of p ∈ s, maybe do it?
-      · sorry
+      · have : ∃ K : Subgroup G, Nat.card K = Nat.card M := by sorry
+        -- rcases schur_zassenhaus this with ⟨K, hK⟩
+        rcases this with ⟨K, hK⟩
+        refine Exists.intro K ⟨induction_pi_subgroup_p_not_in_s ha2 hK hM hs hpprime,
+          induction_hall_subgroup_p_not_in_s ha2 hK hM hs hpprime⟩
     · sorry
