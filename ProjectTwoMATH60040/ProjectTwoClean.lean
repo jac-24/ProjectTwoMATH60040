@@ -24,18 +24,18 @@ Project Two.
 @[expose] public section
 
 def IsPiNumber (s : Set ℕ) (n : ℕ) : Prop :=
-  ∀ {p : ℕ}, p.Prime → p ∣ n → p ∈ s
+  ∀ p : ℕ, p.Prime → p ∣ n → p ∈ s
 
 def IsPiPrimeNumber (s : Set ℕ) (n : ℕ) : Prop :=
-  ∀ {p : ℕ}, p.Prime → p ∣ n → p ∉ s
+  ∀ p : ℕ, p.Prime → p ∣ n → p ∉ s
 
 /-- If a prime divides a π-number then it must be in π. -/
 lemma prime_div_pi_num {s : Set ℕ} {p n : ℕ} (hp : p.Prime) (hn : IsPiNumber s n)
-    (hnp : p ∣ n) : p ∈ s := hn hp hnp
+    (hnp : p ∣ n) : p ∈ s := hn p hp hnp
 
 /-- If a prime divides a π'-number then it must not be in π. -/
 lemma prime_div_pi_prime_num {s : Set ℕ} {p n : ℕ} (hp : p.Prime) (hn : IsPiPrimeNumber s n)
-    (hnp : p ∣ n) : p ∉ s := hn hp hnp
+    (hnp : p ∣ n) : p ∉ s := hn p hp hnp
 
 lemma in_pi_is_pi_num {s : Set ℕ} {p : ℕ} {a : ℕ} (hs : p ∈ s) (hp : p.Prime) :
     IsPiNumber s (p ^ a) := by
@@ -54,16 +54,16 @@ lemma pi_num_clos_mul {s : Set ℕ} {m n : ℕ} (hm : IsPiNumber s m) (hn : IsPi
     IsPiNumber s (m * n) := by
   intro p hp hmn
   rcases (hp.dvd_or_dvd hmn) with hpm | hpn
-  · exact hm hp hpm
-  · exact hn hp hpn
+  · exact hm p hp hpm
+  · exact hn p hp hpn
 
 -- Just a repeat of above, maybe replace by arbitary proposition on primes
 lemma pi_prime_num_clos_mul {s : Set ℕ} {m n : ℕ} (hm : IsPiPrimeNumber s m)
     (hn : IsPiPrimeNumber s n) : IsPiPrimeNumber s (m * n) := by
   intro p hp hmn
   rcases (hp.dvd_or_dvd hmn) with hpm | hpn
-  · exact hm hp hpm
-  · exact hn hp hpn
+  · exact hm p hp hpm
+  · exact hn p hp hpn
 
 /-- `1 : ℕ` is a π-number for any non-empty set of primes `s`. -/
 lemma one_is_pi_num {s : Set ℕ} : IsPiNumber s 1 := by
@@ -71,9 +71,14 @@ lemma one_is_pi_num {s : Set ℕ} : IsPiNumber s 1 := by
   by_contra hs
   exact hp.not_dvd_one hp_one
 
+lemma one_is_pi_prime_num (s : Set ℕ) : IsPiPrimeNumber s 1 := by
+  intro p hp hp_one
+  by_contra hs
+  exact hp.not_dvd_one hp_one
+
 lemma div_pi_num_is_pi_num {s : Set ℕ} {m n : ℕ} (hn : IsPiNumber s n) (hmn : m ∣ n) :
     IsPiNumber s m :=
-  fun hp hpm ↦ hn hp (dvd_trans hpm hmn)
+  fun p hp hpm ↦ hn p hp (dvd_trans hpm hmn)
 
 lemma pi_num_pi_prime_num_coprime {m n : ℕ} {s : Set ℕ} (hm : IsPiNumber s m)
     (hn : IsPiPrimeNumber s n) : m.Coprime n := by
@@ -285,6 +290,56 @@ lemma prime_power_order'' {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.N
     (∃ n : ℕ, 0 < n ∧ (Nat.card N) = p ^ n) := by
   sorry
 
+/-- Given `G` a finite solvable group and `N` a normal subgroup in `G` whose order
+and index are coprime we have that there exists `K` a subgroup of `G` such that
+the order of `K` is equal to the order of the quotient group `G ⧸ N`. -/
+lemma schur_zassenhaus {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
+    [N.Normal] (hN : (Nat.card N).Coprime N.index) :
+    ∃ K : Subgroup G, (Nat.card K) = Nat.card (G ⧸ N) := by
+  rcases N.exists_left_complement'_of_coprime hN with ⟨K, hK⟩
+  refine Exists.intro K ?_
+  rw [← mul_right_cancel_iff_of_pos ?_, Subgroup.IsComplement'.card_mul_card hK,
+    Subgroup.card_eq_card_quotient_mul_card_subgroup]
+  exact Nat.card_pos
+
+lemma really_want {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
+    [N.Normal] {M : Subgroup (G ⧸ N)} (hM : (Nat.card N).Coprime (Nat.card M)) :
+    ∃ K : Subgroup G, Nat.card K = Nat.card M := by
+  let H := M.comap (QuotientGroup.mk' N)
+  have : N ≤ H := by
+    exact QuotientGroup.le_comap_mk' N M
+  have : Nat.card N = Nat.card (N.subgroupOf H) := by
+    apply Nat.card_congr -- Bijection between two types means that they have same cardinality
+    apply MulEquiv.toEquiv
+    symm
+    exact Subgroup.subgroupOfEquivOfLe this
+    -- N is isomorphic to itself viewed as a subgroup of H as it is contained in H
+  have what : Nat.card M = (N.comap H.subtype).index := by
+    rw [Subgroup.index_eq_card]
+    apply Nat.card_congr
+    apply MulEquiv.toEquiv
+    symm
+    sorry
+  have this1 : Nat.card M = (N.subgroupOf H).index := by
+    sorry
+  rw [this, this1] at hM
+  rcases schur_zassenhaus hM with ⟨K, hK⟩
+  have : Nat.card (H ⧸ (N.subgroupOf H)) = Nat.card M := by
+    exact Nat.succ_inj.mp (congrArg Nat.succ (id (Eq.symm this1)))
+  rw [this] at hK
+  use K.map H.subtype
+  rw [← hK]
+  exact Subgroup.card_subtype H K
+
+lemma really_want' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
+    [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
+    (hpprime : p.Prime) (hN : Nat.card N = p ^ a) (hs : p ∉ s) :
+    ∃ K : Subgroup G, Nat.card K = Nat.card M := by
+  have : (Nat.card N).Coprime (Nat.card M) := by
+    sorry -- Can get this just need to flip around Coprime lemma for pi, pi prime numbers
+  rcases really_want this with ⟨K, hK⟩
+  use K
+
 /-- Given a finite group `G` and a nontrivial normal subgroup `N` we have that the order
 of `G ⧸ N` is strictly less than the order of `G`. -/
 lemma order_quotient_lt_order_group {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
@@ -313,17 +368,13 @@ lemma induction_pi_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgrou
     IsPiSubgroup s (M.comap (QuotientGroup.mk' N)) := by
   rw [pi_subgroup_pi_num, order_of_subgroup M, hN]
   exact pi_num_clos_mul (in_pi_is_pi_num hp hpprime) hM.pi_subgroup
-  -- Check this last application for easier way
-
-/-- This says that |G : H| = |G/N : H/N|. -/
-lemma index {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal] (M : Subgroup (G ⧸ N)) :
-    (M.comap (QuotientGroup.mk' N)).index = M.index :=
-  M.index_comap_of_surjective QuotientGroup.mk_surjective
+  -- Check this last application for easier way with regards to hM.pi_subgroup?
 
 lemma induction_hall_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
     {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M) :
     IsPiPrimeNumber s (M.comap (QuotientGroup.mk' N)).index := by
-  rw [index M]
+  -- This rw says that |G : H| = |G/N : H/N|
+  rw [M.index_comap_of_surjective QuotientGroup.mk_surjective]
   exact hM.hall_subgroup
 
 lemma induction_pi_subgroup_p_not_in_s {G : Type*} [Group G] [Finite G] {N K : Subgroup G}
@@ -337,46 +388,47 @@ lemma induction_hall_subgroup_p_not_in_s {G : Type*} [Group G] [Finite G] {N K :
     [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hN : Nat.card N = p ^ a)
     (hK : Nat.card K = Nat.card M) (hM : IsHallPiSubgroup s M) (hp : p ∉ s)
     (hpprime : p.Prime) : IsPiPrimeNumber s K.index := by
-  have : K.index = (M.comap (QuotientGroup.mk' N)).index * Nat.card N := by sorry
-  rw [this, index M, hN]
-  apply pi_prime_num_clos_mul hM.hall_subgroup
-  exact (in_pi_prime_is_pi_prime_num hp hpprime)
-  -- Why can't make this one exact? Unfolding definition
+  have : K.index = (M.comap (QuotientGroup.mk' N)).index * Nat.card N := by
+    sorry
+  rw [this, M.index_comap_of_surjective QuotientGroup.mk_surjective, hN]
+  apply pi_prime_num_clos_mul hM.hall_subgroup (in_pi_prime_is_pi_prime_num hp hpprime)
+  -- Why can't make this one exact? Unfolding definition. Problem was implicit p
 
-lemma schur_zassenhaus {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
-    [N.Normal] (hN : (Nat.card N).Coprime N.index) :
-    ∃ K : Subgroup G, (Nat.card K) = Nat.card (G ⧸ N) := by
-  rcases N.exists_left_complement'_of_coprime hN with ⟨K, hK⟩
-  refine Exists.intro K ?_
-  rw [← mul_right_cancel_iff_of_pos ?_, Subgroup.IsComplement'.card_mul_card hK,
-    Subgroup.card_eq_card_quotient_mul_card_subgroup]
-  exact Nat.card_pos
+/-- For any group `G` and set `s : Set ℕ` we have that `⊥ : Subgroup G` is
+a π-subgroup for `s`. -/
+lemma induction_base_pi {G : Type*} [Group G] (s : Set ℕ) : IsPiSubgroup s (⊥ : Subgroup G) := by
+  simp only [pi_subgroup_pi_num, Subgroup.mem_bot, Nat.card_eq_fintype_card, Fintype.card_unique]
+  exact one_is_pi_num
 
-lemma really_want {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
-    [N.Normal] {M : Subgroup (G ⧸ N)} (hN : (Nat.card N).Coprime (Nat.card M)) :
-    ∃ K : Subgroup G, Nat.card K = Nat.card M := by
-  sorry
+/-- For any group `G` with order less than or equal to one, and set `s : Set ℕ` we have
+that the index of `⊥ : Subgroup G` in `G` is a π'-number. -/
+lemma induction_base_hall {G : Type*} [Group G] [Finite G] (s : Set ℕ)
+    (hN : Nat.card G ≤ 1) : IsPiPrimeNumber s ((⊥ : Subgroup G).index) := by
+  rw [Subgroup.index_bot, le_antisymm hN NeZero.one_le] -- [Group G] gives instance of [Nonempty G]
+  exact one_is_pi_prime_num s
+
+lemma induction_base_case {G : Type*} [Group G] [Finite G] (s : Set ℕ)
+(hN : Nat.card G ≤ 1) : ∃ H : Subgroup G, IsHallPiSubgroup s H :=
+  Exists.intro ⊥ ⟨induction_base_pi s, induction_base_hall s hN⟩
 
 theorem hall_existence (G : Type*) [Group G] [Finite G] [Group.IsSolvable G] (s : Set ℕ) :
     ∃ H : Subgroup G, IsHallPiSubgroup s H := by
-  induction hcard : Nat.card G using Nat.strong_induction_on generalizing G with
-  | ind n hind =>
-    by_cases h : 1 < n
-    · rw [← hcard] at h hind
-      let : Nontrivial G := Finite.one_lt_card_iff_nontrivial.1 h
-      rcases exists_min_norm_subgroup G with ⟨N, hN⟩ -- Extract the minimal normal subgroup
-      let : N.Normal := is_min_norm_norm N hN
-      rcases prime_power_order'' hN with ⟨p, hpprime, ⟨a, ha1, ha2⟩⟩ -- Order of this is some power
-      -- of p a prime
-      rcases hind (Nat.card (G ⧸ N)) (order_quotient_lt_order_group hpprime ha1 ha2)
-        (G ⧸ N) rfl with ⟨M, hM⟩ -- Extract HallPiSubgroup of G/N, say M
-      let H := M.comap (QuotientGroup.mk' N) -- This M is some H/N, N ≤ H ≤ G
-      by_cases hs : p ∈ s
-      · refine Exists.intro H ⟨induction_pi_subgroup_p_in_s ha2 hM hs hpprime,
-          induction_hall_subgroup_p_in_s hM⟩ -- Can move this out of p ∈ s, maybe do it?
-      · have : ∃ K : Subgroup G, Nat.card K = Nat.card M := by sorry
-        -- rcases schur_zassenhaus this with ⟨K, hK⟩
-        rcases this with ⟨K, hK⟩
-        refine Exists.intro K ⟨induction_pi_subgroup_p_not_in_s ha2 hK hM hs hpprime,
-          induction_hall_subgroup_p_not_in_s ha2 hK hM hs hpprime⟩
-    · sorry
+  induction hcard : Nat.card G using Nat.strong_induction_on generalizing G with | ind n hind =>
+  by_cases h : 1 < n
+  · rw [← hcard] at h hind
+    let : Nontrivial G := Finite.one_lt_card_iff_nontrivial.1 h -- Nontrivial needed for minimal normal
+    rcases exists_min_norm_subgroup G with ⟨N, hN⟩ -- Extract the minimal normal subgroup
+    let : N.Normal := is_min_norm_norm N hN
+    rcases prime_power_order'' hN with ⟨p, hpprime, ⟨a, ha, haN⟩⟩ -- Order of this is some power
+    -- of p a prime
+    rcases hind (Nat.card (G ⧸ N)) (order_quotient_lt_order_group hpprime ha haN)
+      (G ⧸ N) rfl with ⟨M, hM⟩ -- Extract HallPiSubgroup of G/N, say M
+    let H := M.comap (QuotientGroup.mk' N) -- This M is some H/N, N ≤ H ≤ G
+    by_cases hs : p ∈ s
+    · refine Exists.intro H ⟨induction_pi_subgroup_p_in_s haN hM hs hpprime,
+        induction_hall_subgroup_p_in_s hM⟩ -- Can move this out of p ∈ s, maybe do it?
+    · rcases really_want' hM hpprime haN hs with ⟨K, hK⟩
+      refine Exists.intro K ⟨induction_pi_subgroup_p_not_in_s haN hK hM hs hpprime,
+        induction_hall_subgroup_p_not_in_s haN hK hM hs hpprime⟩
+  · rw [not_lt, ← hcard] at h
+    exact induction_base_case s h
