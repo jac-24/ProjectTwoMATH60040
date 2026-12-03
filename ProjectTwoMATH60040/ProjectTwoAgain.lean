@@ -128,7 +128,12 @@ lemma hall_pi_subgroup_hall_subgroup {G : Type*} [Group G] {s : Set ℕ} {H : Su
     (h : IsHallPiSubgroup s H) : IsHallSubgroup H :=
   pi_num_pi_prime_num_coprime (hall_pi_subgroup_pi_subgroup h) (hall_pi_prime_index h)
 
-def IsNonTrivNormal {G : Type*} [Group G] (N : Subgroup G) := N.Normal ∧ N ≠ ⊥
+class IsNonTrivNormal {G : Type*} [Group G] (N : Subgroup G) : Prop where
+  hnorm : N.Normal
+  hnebot : N ≠ ⊥
+
+instance [IsNonTrivNormal N] : N.Normal := by
+
 
 lemma is_min_norm_is_non_triv_norm {G : Type*} [Group G] (N : Subgroup G)
     (hN : Minimal IsNonTrivNormal N) : IsNonTrivNormal N := hN.1
@@ -307,6 +312,7 @@ lemma schur_zassenhaus {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N 
 lemma step1' {G : Type*} [Group G] [Finite G] {N : Subgroup G}
     [N.Normal] (M : Subgroup (G ⧸ N)) :
     (Nat.card M) * (Nat.card N) = Nat.card (M.comap (QuotientGroup.mk' N)) := by
+  simp only [← (QuotientGroup.ker_mk' N)]
   sorry
 
 lemma step2' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N H : Subgroup G}
@@ -318,7 +324,9 @@ lemma step2' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N H : Subgro
 lemma step3' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
     [N.Normal] (M : Subgroup (G ⧸ N)) :
     (N.subgroupOf (M.comap (QuotientGroup.mk' N))).index = Nat.card M := by
-  sorry
+  simp only [← (QuotientGroup.ker_mk' N)]
+  rw [← Subgroup.relIndex, Subgroup.relIndex_ker,
+    Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective N)]
 
 lemma step4' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
@@ -328,7 +336,7 @@ lemma step4' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup
     rw [step2' (QuotientGroup.le_comap_mk' N M), step3']
     apply pi_num_pi_prime_num_coprime' hN (hall_pi_subgroup_pi_subgroup hM)
 
-/-- Get existence of the K : Subgroup H such that |K| = |H ⧸ N.subgroupOf N|. -/
+/-- Get existence of the K : Subgroup H such that |K| = |H ⧸ N.subgroupOf H|. -/
 lemma step5' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
     (hN : IsPiPrimeNumber s (Nat.card N)) : ∃ K : Subgroup (M.comap (QuotientGroup.mk' N)),
@@ -338,10 +346,13 @@ lemma step5' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup
   use K
 
 lemma step6' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G} [N.Normal]
-    {M : Subgroup (G ⧸ N)} (K : Subgroup (M.comap (QuotientGroup.mk' N))) :
+    {M : Subgroup (G ⧸ N)} (_K : Subgroup (M.comap (QuotientGroup.mk' N))) :
     Nat.card ((Subgroup.comap (QuotientGroup.mk' N) M) ⧸
     N.subgroupOf (Subgroup.comap (QuotientGroup.mk' N) M)) = Nat.card M := by
-  sorry
+  rw [← Subgroup.index, ← Subgroup.relIndex]
+  simp only [← (QuotientGroup.ker_mk' N)]
+  rw [Subgroup.relIndex_ker]
+  rw [Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective N)]
 
 lemma step7' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
@@ -353,16 +364,17 @@ lemma step7' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup
 
 lemma step8' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
-    (hN : IsPiPrimeNumber s (Nat.card N)) : ∃ K : Subgroup G, Nat.card K = Nat.card M := by
+    (hN : IsPiPrimeNumber s (Nat.card N)) : ∃ K : Subgroup G, (Nat.card K = Nat.card M)
+    ∧ (K ≤ M.comap (QuotientGroup.mk' N)) := by
   rcases step7' hM hN with ⟨K, hK⟩
   use K.map ((M.comap (QuotientGroup.mk' N)).subtype)
   rw [Subgroup.card_subtype]
-  exact hK
+  refine ⟨hK, Subgroup.map_subtype_le K⟩
 
 lemma step9' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
     [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
     (hpprime : p.Prime) (hN : Nat.card N = p ^ a) (hs : p ∉ s) :
-    ∃ K : Subgroup G, Nat.card K = Nat.card M := by
+    ∃ K : Subgroup G, (Nat.card K = Nat.card M) ∧ (K ≤ (M.comap (QuotientGroup.mk' N))) := by
   have : IsPiPrimeNumber s (Nat.card N) := by
     rw [hN]
     exact in_pi_prime_is_pi_prime_num hs hpprime
@@ -371,7 +383,10 @@ lemma step9' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup
 
 lemma step10' {G : Type*} [Group G] [Finite G] {N K : Subgroup G}
     [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hN : Nat.card N = p ^ a)
-    (hM : IsHallPiSubgroup s M) (hp : p ∉ s) (hpprime : p.Prime) : 1 = 1 := by sorry
+    (hK : Nat.card K = Nat.card M) (hM : IsHallPiSubgroup s M) (hp : p ∉ s)
+    (hpprime : p.Prime) (hKH : K ≤ (M.comap (QuotientGroup.mk' N))) :
+    K.index = (M.comap (QuotientGroup.mk' N)).index * Nat.card N := by
+  sorry
 
 /-- Given a finite group `G` and a nontrivial normal subgroup `N` we have that the order
 of `G ⧸ N` is strictly less than the order of `G`. -/
@@ -410,11 +425,9 @@ lemma induction_pi_subgroup_p_not_in_s {G : Type*} [Group G] [Finite G] {N K : S
 
 lemma induction_hall_subgroup_p_not_in_s {G : Type*} [Group G] [Finite G] {N K : Subgroup G}
     [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hN : Nat.card N = p ^ a)
-    (hK : Nat.card K = Nat.card M) (hM : IsHallPiSubgroup s M) (hp : p ∉ s)
-    (hpprime : p.Prime) : IsPiPrimeNumber s K.index := by
-  have : K.index = (M.comap (QuotientGroup.mk' N)).index * Nat.card N := by
-    sorry
-  rw [this, M.index_comap_of_surjective QuotientGroup.mk_surjective, hN]
+    (hK : Nat.card K = Nat.card M) (hKH : K ≤ M.comap (QuotientGroup.mk' N))
+    (hM : IsHallPiSubgroup s M) (hp : p ∉ s) (hpprime : p.Prime) : IsPiPrimeNumber s K.index := by
+  rw [step10' hN hK hM hp hpprime hKH, M.index_comap_of_surjective QuotientGroup.mk_surjective, hN]
   exact pi_prime_num_clos_mul (hall_pi_prime_index hM) (in_pi_prime_is_pi_prime_num hp hpprime)
 
 /-- For any group `G` and set `s : Set ℕ` we have that `⊥ : Subgroup G` is
@@ -447,10 +460,10 @@ theorem hall_existence (G : Type*) [Group G] [Finite G] [Group.IsSolvable G] (s 
       rfl with ⟨M, hM⟩
     let H := M.comap (QuotientGroup.mk' N)
     by_cases hs : p ∈ s
-    · refine Exists.intro H ⟨induction_pi_subgroup_p_in_s haN hM hs hpprime,
-        induction_hall_subgroup_p_in_s hM⟩
-    · rcases step9' hM hpprime haN hs with ⟨K, hK⟩
+    · refine ⟨H, ⟨induction_pi_subgroup_p_in_s haN hM hs hpprime,
+        induction_hall_subgroup_p_in_s hM⟩⟩
+    · rcases step9' hM hpprime haN hs with ⟨K, ⟨hK, hKH⟩⟩
       refine Exists.intro K ⟨induction_pi_subgroup_p_not_in_s hK hM,
-        induction_hall_subgroup_p_not_in_s haN hK hM hs hpprime⟩
+        induction_hall_subgroup_p_not_in_s haN hK hKH hM hs hpprime⟩
   · rw [not_lt, ← hcard] at h
     exact induction_base_case s h
