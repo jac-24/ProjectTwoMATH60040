@@ -126,6 +126,20 @@ lemma hall_pi_subgroup_hall_subgroup {G : Type*} [Group G] {s : Set ℕ} {H : Su
     (h : IsHallPiSubgroup s H) : IsHallSubgroup H :=
   (hall_pi_subgroup_pi_subgroup h).pi_num_pi_prime_num_coprime (hall_pi_prime_index h)
 
+class NonTrivNormal {G : Type*} [Group G] (N : Subgroup G) : Prop where
+  normal : N.Normal
+  not_bot : N ≠ ⊥
+
+lemma what'' (G : Type*) [Group G] [Finite G] [Nontrivial G] :
+    ∃ N : Subgroup G, Minimal (NonTrivNormal) N := by
+  apply exists_minimal_of_wellFoundedLT
+  exact Exists.intro ⊤ ⟨Subgroup.normal_top, top_ne_bot⟩
+
+def Subgroup.MinNormal {G : Type*} [Group G] (N : Subgroup G) : Prop :=
+  Minimal (NonTrivNormal) N
+
+-- instance []
+
 /-- Given a group `G` we say that `N : Subgroup G` is a minimal normal subgroup
 if it is nontrivial, normal, and minimal with respect to subgroup inclusion. -/
 def Subgroup.minNormal {G : Type*} [Group G] (N : Subgroup G) : Prop :=
@@ -276,7 +290,13 @@ theorem prime_power_order {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.N
   simp only [← hn, ← pow_subgroup_is_whole_subgroup hN hpdiv hpprime]
   exact Subgroup.card_subtype N (PowSubgroup p N)
 
---
+lemma not_bot_power_ge_zero {G : Type*} [Group G] {p n : ℕ} {N : Subgroup G} (hN : N ≠ ⊥)
+    (hNp : Nat.card N = p ^ n) : 0 < n := by
+  by_contra h
+  simp only [not_lt, nonpos_iff_eq_zero] at h
+  simp only [h, pow_zero, Subgroup.card_eq_one] at hNp
+  exact hN hNp
+
 lemma prime_power_order' {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
     [Group.IsSolvable G] (hN : N.minNormal) :
     ∃ p n : ℕ, p.Prime ∧  0 < n ∧ Nat.card N = p ^ n := by
@@ -284,19 +304,19 @@ lemma prime_power_order' {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.No
   refine Exists.intro p (Exists.intro n ⟨hpprime, ⟨?_, hpN⟩⟩)
   sorry -- Easy to do, want clean way
 
-/-- Given `G` a finite solvable group and `N` a normal subgroup in `G` whose order
-and index are coprime we have that there exists `K` a subgroup of `G` such that
-the order of `K` is equal to the order of the quotient group `G ⧸ N`. -/
-
 lemma subgroupOf_card {G : Type*} [Group G] {N H : Subgroup G}
     (hNH : N ≤ H) : Nat.card (N.subgroupOf H) = Nat.card N :=
   Nat.card_congr (Subgroup.subgroupOfEquivOfLe hNH)
 
+/-- Given `G` a group, `N : Subgroup G` normal, and `M : Subgroup (G ⧸ N)` we have
+that `|H : N| = |M|` where `H : Subgroup G` such that `H / N = M`. -/
 lemma relIndex_quotient_ker {G : Type*} [Group G] {N : Subgroup G} [N.Normal]
     (M : Subgroup (G ⧸ N)) : N.relIndex (M.comap (QuotientGroup.mk' N)) = Nat.card M := by
   simp only [← QuotientGroup.ker_mk' N, Subgroup.relIndex_ker,
     Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective N)]
 
+/-- Given `G` a group, `N : Subgroup G` normal, and `M : Subgroup (G ⧸ N)` we have
+that `|M| * |N| = |H|` where `H : Subgroup G` such that `H / N = M`. -/
 lemma card_quotient_mul_card_norm_eq_card_comap {G : Type*} [Group G] {N : Subgroup G} [N.Normal]
     (M : Subgroup (G ⧸ N)) :
     (Nat.card M) * (Nat.card N) = Nat.card (M.comap (QuotientGroup.mk' N)) := by
@@ -321,6 +341,8 @@ lemma schur_zass_quotient {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] 
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
     (hN : IsPiNumber sᶜ (Nat.card N)) : ∃ K : Subgroup (M.comap (QuotientGroup.mk' N)),
     Nat.card K * Nat.card N = Nat.card (M.comap (QuotientGroup.mk' N)) := by
+  have : Nat.card (N.subgroupOf (M.comap (QuotientGroup.mk' N))) = Nat.card N := by
+    exact subgroupOf_card (QuotientGroup.le_comap_mk' N M)
   rcases (N.subgroupOf (M.comap (QuotientGroup.mk' N))).exists_left_complement'_of_coprime
     (step4'' hM hN) with ⟨K, hK⟩
   refine Exists.intro K ?_
@@ -334,6 +356,10 @@ lemma schur_zass_quotient' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G]
   rw [← card_quotient_mul_card_norm_eq_card_comap M, mul_eq_mul_right_iff] at hK
   refine Exists.intro K (hK.resolve_right Nat.card_pos.ne')
 
+/-- This is an application of Schur Zassenhaus. It says that given `G` a finite solvable group,
+`N : Subgroup G` such that `|N|` is a π'-number, and `M : Subgroup (G ⧸ N)` such that
+`M` is a Hall π-subgroup we have that there exists `K : Subgroup G` such that `|K| = |M|`
+and `K ≤ H` where `H : Subgroup G` such that `H / N = M`. -/
 lemma schur_zass_whole_group {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
     (hN : IsPiNumber sᶜ (Nat.card N)) : ∃ K : Subgroup G, (Nat.card K = Nat.card M)
@@ -383,8 +409,6 @@ lemma induction_hall_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgr
   rw [M.index_comap_of_surjective QuotientGroup.mk_surjective]
   exact hall_pi_prime_index hM
 
--- Need hN and hpprime and stuff to prove hK? Maybe don't want hK as assumption
--- Get hK during proof of Hall existence
 lemma induction_pi_subgroup_p_not_in_s {G : Type*} [Group G] [Finite G] {N K : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hK : Nat.card K = Nat.card M)
     (hM : IsHallPiSubgroup s M) : IsPiSubgroup s K := by
