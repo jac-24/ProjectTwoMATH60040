@@ -126,16 +126,10 @@ lemma hall_pi_subgroup_hall_subgroup {G : Type*} [Group G] {s : Set ℕ} {H : Su
     (h : IsHallPiSubgroup s H) : IsHallSubgroup H :=
   (hall_pi_subgroup_pi_subgroup h).pi_num_pi_prime_num_coprime (hall_pi_prime_index h)
 
--- class IsNonTrivNormal {G : Type*} [Group G] (N : Subgroup G) : Prop where
-  -- hnorm : N.Normal
-  -- hnebot : N ≠ ⊥
-
 /-- Given a group `G` we say that `N : Subgroup G` is a minimal normal subgroup
-if it is nontrivial and normal. -/
+if it is nontrivial, normal, and minimal with respect to subgroup inclusion. -/
 def Subgroup.minNormal {G : Type*} [Group G] (N : Subgroup G) : Prop :=
   Minimal (fun H ↦ H.Normal ∧ H ≠ ⊥) N
-
--- instance [IsNonTrivNormal N] : N.Normal := by
 
 lemma Subgroup.minNormal.is_min_norm_is_non_triv_norm {G : Type*} [Group G] {N : Subgroup G}
     (hN : N.minNormal) : N.Normal ∧ N ≠ ⊥ := hN.1
@@ -303,35 +297,20 @@ lemma schur_zassenhaus {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N 
     Subgroup.card_eq_card_quotient_mul_card_subgroup]
   exact Nat.card_pos
 
-lemma step1' {G : Type*} [Group G] [Finite G] {N : Subgroup G}
-    [N.Normal] (M : Subgroup (G ⧸ N)) :
-    (Nat.card M) * (Nat.card N) = Nat.card (M.comap (QuotientGroup.mk' N)) := by
-  simp only [← (QuotientGroup.ker_mk' N)]
-  sorry
-
-lemma step1'' {G : Type*} [Group G] [Finite G] {N : Subgroup G}
-    [N.Normal] (M : Subgroup (G ⧸ N)) :
-    Nat.card (M.comap (QuotientGroup.mk' N)) =
-    (Subgroup.relIndex (N) (M.comap (QuotientGroup.mk' N))) * Nat.card N := by
-  simp only [← QuotientGroup.ker_mk' N]
-  rw [Subgroup.relIndex_ker]
-  rw [Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective N)]
-  sorry
-
-lemma step2' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N H : Subgroup G}
+lemma step2' {G : Type*} [Group G] {N H : Subgroup G}
     (hNH : N ≤ H) : Nat.card (N.subgroupOf H) = Nat.card N := by
   apply Nat.card_congr -- Bijection between two types means that they have same cardinality
   apply MulEquiv.toEquiv
   exact Subgroup.subgroupOfEquivOfLe hNH
 
-lemma step3' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
+lemma step3' {G : Type*} [Group G] {N : Subgroup G}
     [N.Normal] (M : Subgroup (G ⧸ N)) :
     (N.subgroupOf (M.comap (QuotientGroup.mk' N))).index = Nat.card M := by
   simp only [← (QuotientGroup.ker_mk' N)]
   rw [← Subgroup.relIndex, Subgroup.relIndex_ker,
     Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective N)]
 
-lemma step4' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
+lemma step4' {G : Type*} [Group G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
     (hN : IsPiNumber sᶜ (Nat.card N)) :
     (Nat.card (N.subgroupOf (M.comap (QuotientGroup.mk' N)))).Coprime
@@ -348,7 +327,7 @@ lemma step5' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup
   rcases schur_zassenhaus (step4' hM hN) with ⟨K, hK⟩
   use K
 
-lemma step6' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G} [N.Normal]
+lemma step6' {G : Type*} [Group G] {N : Subgroup G} [N.Normal]
     {M : Subgroup (G ⧸ N)} (_K : Subgroup (M.comap (QuotientGroup.mk' N))) :
     Nat.card ((Subgroup.comap (QuotientGroup.mk' N) M) ⧸
     N.subgroupOf (Subgroup.comap (QuotientGroup.mk' N) M)) = Nat.card M := by
@@ -384,6 +363,11 @@ lemma step9' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup
   rcases step8' hM this with ⟨K, hK⟩
   use K
 
+lemma step1' {G : Type*} [Group G] {N : Subgroup G} [N.Normal] (M : Subgroup (G ⧸ N)) :
+    (Nat.card M) * (Nat.card N) = Nat.card (M.comap (QuotientGroup.mk' N)) := by
+  rw [← step2' (QuotientGroup.le_comap_mk' N M), ← step3' M]
+  rw [Subgroup.index_mul_card]
+
 lemma step10' {G : Type*} [Group G] [Finite G] {N K : Subgroup G}
     [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hN : Nat.card N = p ^ a)
     (hK : Nat.card K = Nat.card M) (hM : IsHallPiSubgroup s M) (hp : p ∉ s)
@@ -392,7 +376,19 @@ lemma step10' {G : Type*} [Group G] [Finite G] {N K : Subgroup G}
   rw [← Subgroup.relIndex_mul_index hKH]
   simp only [mul_eq_mul_right_iff]
   left
-  sorry
+  have : K = K ⊓ (Subgroup.comap (QuotientGroup.mk' N) M) := by
+    simpa
+  have : K.relIndex (Subgroup.comap (QuotientGroup.mk' N) M) * Nat.card K =
+    Nat.card (Subgroup.comap (QuotientGroup.mk' N) M) := by
+    nth_rw 2 [this]
+    rw [Subgroup.relIndex_mul_card]
+  have hmm : 0 < Nat.card M := by
+    simp
+  rw [← mul_right_cancel_iff_of_pos hmm]
+  nth_rw 2 [mul_comm]
+  rw [step1' M]
+  rw [← hK]
+  rw [this]
 
 /-- Given a finite group `G` and a nontrivial normal subgroup `N` we have that the order
 of `G ⧸ N` is strictly less than the order of `G`. -/
@@ -414,6 +410,7 @@ lemma induction_pi_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgrou
     IsPiSubgroup s (M.comap (QuotientGroup.mk' N)) := by
   rw [pi_subgroup_pi_num, ← (step1' M), hN]
   exact (hall_pi_subgroup_pi_subgroup hM).pi_num_clos_mul (in_pi_is_pi_num hp hpprime)
+
 
 lemma induction_hall_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
     {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M) :
