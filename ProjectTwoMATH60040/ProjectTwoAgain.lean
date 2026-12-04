@@ -26,25 +26,12 @@ Project Two.
 def IsPiNumber (s : Set ℕ) (n : ℕ) : Prop :=
   ∀ p : ℕ, p.Prime → p ∣ n → p ∈ s
 
-def IsPiPrimeNumber (s : Set ℕ) (n : ℕ) : Prop :=
-  ∀ p : ℕ, p.Prime → p ∣ n → p ∉ s
-
 /-- If a prime divides a π-number then it must be in π. -/
 lemma prime_div_pi_num {s : Set ℕ} {p n : ℕ} (hp : p.Prime) (hn : IsPiNumber s n)
     (hnp : p ∣ n) : p ∈ s := hn p hp hnp
 
-/-- If a prime divides a π'-number then it must not be in π. -/
-lemma prime_div_pi_prime_num {s : Set ℕ} {p n : ℕ} (hp : p.Prime) (hn : IsPiPrimeNumber s n)
-    (hnp : p ∣ n) : p ∉ s := hn p hp hnp
-
 lemma in_pi_is_pi_num {s : Set ℕ} {p : ℕ} {a : ℕ} (hs : p ∈ s) (hp : p.Prime) :
     IsPiNumber s (p ^ a) := by
-  intro n hn hnp
-  rw [Nat.prime_eq_prime_of_dvd_pow hn hp hnp]
-  exact hs
-
-lemma in_pi_prime_is_pi_prime_num {s : Set ℕ} {p : ℕ} {a : ℕ} (hs : p ∉ s)
-    (hp : p.Prime) : IsPiPrimeNumber s (p ^ a) := by
   intro n hn hnp
   rw [Nat.prime_eq_prime_of_dvd_pow hn hp hnp]
   exact hs
@@ -57,21 +44,8 @@ lemma pi_num_clos_mul {s : Set ℕ} {m n : ℕ} (hm : IsPiNumber s m) (hn : IsPi
   · exact hm p hp hpm
   · exact hn p hp hpn
 
--- Just a repeat of above, maybe replace by arbitary proposition on primes
-lemma pi_prime_num_clos_mul {s : Set ℕ} {m n : ℕ} (hm : IsPiPrimeNumber s m)
-    (hn : IsPiPrimeNumber s n) : IsPiPrimeNumber s (m * n) := by
-  intro p hp hmn
-  rcases (hp.dvd_or_dvd hmn) with hpm | hpn
-  · exact hm p hp hpm
-  · exact hn p hp hpn
-
 /-- `1 : ℕ` is a π-number for any non-empty set of primes `s`. -/
 lemma one_is_pi_num {s : Set ℕ} : IsPiNumber s 1 := by
-  intro p hp hp_one
-  by_contra hs
-  exact hp.not_dvd_one hp_one
-
-lemma one_is_pi_prime_num (s : Set ℕ) : IsPiPrimeNumber s 1 := by
   intro p hp hp_one
   by_contra hs
   exact hp.not_dvd_one hp_one
@@ -81,14 +55,14 @@ lemma div_pi_num_is_pi_num {s : Set ℕ} {m n : ℕ} (hn : IsPiNumber s n) (hmn 
   fun p hp hpm ↦ hn p hp (dvd_trans hpm hmn)
 
 lemma pi_num_pi_prime_num_coprime {m n : ℕ} {s : Set ℕ} (hm : IsPiNumber s m)
-    (hn : IsPiPrimeNumber s n) : m.Coprime n := by
+    (hn : IsPiNumber sᶜ n) : m.Coprime n := by
   by_contra h
   rw [Nat.Prime.not_coprime_iff_dvd] at h
   rcases h with ⟨p, hpprime, hpm, hpn⟩
-  apply prime_div_pi_prime_num hpprime hn hpn
+  apply (Set.mem_compl_iff s p).mp (prime_div_pi_num hpprime hn hpn)
   exact prime_div_pi_num hpprime hm hpm
 
-lemma pi_num_pi_prime_num_coprime' {m n : ℕ} {s : Set ℕ} (hm : IsPiPrimeNumber s m)
+lemma pi_num_pi_prime_num_coprime' {m n : ℕ} {s : Set ℕ} (hm : IsPiNumber sᶜ m)
     (hn : IsPiNumber s n) : m.Coprime n :=
   Nat.Coprime.symm (pi_num_pi_prime_num_coprime hn hm)
 
@@ -114,10 +88,10 @@ lemma hall_subgroup_coprime_index {G : Type*} [Group G] (H : Subgroup G) :
 its index in `G` is a π'-number (with respect to the set `s`). -/
 structure IsHallPiSubgroup {G : Type*} [Group G] (s : Set ℕ) (H : Subgroup G) where
   pi_subgroup : IsPiSubgroup s H
-  hall_subgroup : IsPiPrimeNumber s (H.index)
+  hall_subgroup : IsPiNumber sᶜ (H.index)
 
 lemma hall_pi_prime_index {G : Type*} [Group G] {s : Set ℕ} {H : Subgroup G}
-    (h : IsHallPiSubgroup s H) : IsPiPrimeNumber s (H.index) := h.hall_subgroup
+    (h : IsHallPiSubgroup s H) : IsPiNumber sᶜ (H.index) := h.hall_subgroup
 
 /-- Any Hall π-subgroup is a π-subgroup. -/
 lemma hall_pi_subgroup_pi_subgroup {G : Type*} [Group G] {s : Set ℕ} {H : Subgroup G}
@@ -128,12 +102,13 @@ lemma hall_pi_subgroup_hall_subgroup {G : Type*} [Group G] {s : Set ℕ} {H : Su
     (h : IsHallPiSubgroup s H) : IsHallSubgroup H :=
   pi_num_pi_prime_num_coprime (hall_pi_subgroup_pi_subgroup h) (hall_pi_prime_index h)
 
-class IsNonTrivNormal {G : Type*} [Group G] (N : Subgroup G) : Prop where
-  hnorm : N.Normal
-  hnebot : N ≠ ⊥
+-- class IsNonTrivNormal {G : Type*} [Group G] (N : Subgroup G) : Prop where
+  -- hnorm : N.Normal
+  -- hnebot : N ≠ ⊥
 
-instance [IsNonTrivNormal N] : N.Normal := by
+def IsNonTrivNormal {G : Type*} [Group G] (N : Subgroup G) : Prop := N.Normal ∧ N ≠ ⊥
 
+-- instance [IsNonTrivNormal N] : N.Normal := by
 
 lemma is_min_norm_is_non_triv_norm {G : Type*} [Group G] (N : Subgroup G)
     (hN : Minimal IsNonTrivNormal N) : IsNonTrivNormal N := hN.1
@@ -315,6 +290,15 @@ lemma step1' {G : Type*} [Group G] [Finite G] {N : Subgroup G}
   simp only [← (QuotientGroup.ker_mk' N)]
   sorry
 
+lemma step1'' {G : Type*} [Group G] [Finite G] {N : Subgroup G}
+    [N.Normal] (M : Subgroup (G ⧸ N)) :
+    Nat.card (M.comap (QuotientGroup.mk' N)) =
+    (Subgroup.relIndex (N) (M.comap (QuotientGroup.mk' N))) * Nat.card N := by
+  simp only [← QuotientGroup.ker_mk' N]
+  rw [Subgroup.relIndex_ker]
+  rw [Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective N)]
+  sorry
+
 lemma step2' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N H : Subgroup G}
     (hNH : N ≤ H) : Nat.card (N.subgroupOf H) = Nat.card N := by
   apply Nat.card_congr -- Bijection between two types means that they have same cardinality
@@ -330,7 +314,7 @@ lemma step3' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup
 
 lemma step4' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
-    (hN : IsPiPrimeNumber s (Nat.card N)) :
+    (hN : IsPiNumber sᶜ (Nat.card N)) :
     (Nat.card (N.subgroupOf (M.comap (QuotientGroup.mk' N)))).Coprime
     ((N.subgroupOf (M.comap (QuotientGroup.mk' N))).index) := by
     rw [step2' (QuotientGroup.le_comap_mk' N M), step3']
@@ -339,11 +323,12 @@ lemma step4' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup
 /-- Get existence of the K : Subgroup H such that |K| = |H ⧸ N.subgroupOf H|. -/
 lemma step5' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
-    (hN : IsPiPrimeNumber s (Nat.card N)) : ∃ K : Subgroup (M.comap (QuotientGroup.mk' N)),
+    (hN : IsPiNumber sᶜ (Nat.card N)) : ∃ K : Subgroup (M.comap (QuotientGroup.mk' N)),
     Nat.card K = Nat.card (((M.comap (QuotientGroup.mk' N))) ⧸
     (N.subgroupOf ((M.comap (QuotientGroup.mk' N))))) := by
   rcases schur_zassenhaus (step4' hM hN) with ⟨K, hK⟩
   use K
+
 
 lemma step6' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G} [N.Normal]
     {M : Subgroup (G ⧸ N)} (_K : Subgroup (M.comap (QuotientGroup.mk' N))) :
@@ -356,7 +341,7 @@ lemma step6' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup
 
 lemma step7' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
-    (hN : IsPiPrimeNumber s (Nat.card N)) : ∃ K : Subgroup (M.comap (QuotientGroup.mk' N)),
+    (hN : IsPiNumber sᶜ (Nat.card N)) : ∃ K : Subgroup (M.comap (QuotientGroup.mk' N)),
     Nat.card K = Nat.card M := by
   rcases step5' hM hN with ⟨K, hK⟩
   rw [step6' K] at hK
@@ -364,7 +349,7 @@ lemma step7' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup
 
 lemma step8' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
-    (hN : IsPiPrimeNumber s (Nat.card N)) : ∃ K : Subgroup G, (Nat.card K = Nat.card M)
+    (hN : IsPiNumber sᶜ (Nat.card N)) : ∃ K : Subgroup G, (Nat.card K = Nat.card M)
     ∧ (K ≤ M.comap (QuotientGroup.mk' N)) := by
   rcases step7' hM hN with ⟨K, hK⟩
   use K.map ((M.comap (QuotientGroup.mk' N)).subtype)
@@ -375,9 +360,9 @@ lemma step9' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup
     [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
     (hpprime : p.Prime) (hN : Nat.card N = p ^ a) (hs : p ∉ s) :
     ∃ K : Subgroup G, (Nat.card K = Nat.card M) ∧ (K ≤ (M.comap (QuotientGroup.mk' N))) := by
-  have : IsPiPrimeNumber s (Nat.card N) := by
+  have : IsPiNumber sᶜ (Nat.card N) := by
     rw [hN]
-    exact in_pi_prime_is_pi_prime_num hs hpprime
+    exact in_pi_is_pi_num hs hpprime
   rcases step8' hM this with ⟨K, hK⟩
   use K
 
@@ -385,7 +370,10 @@ lemma step10' {G : Type*} [Group G] [Finite G] {N K : Subgroup G}
     [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hN : Nat.card N = p ^ a)
     (hK : Nat.card K = Nat.card M) (hM : IsHallPiSubgroup s M) (hp : p ∉ s)
     (hpprime : p.Prime) (hKH : K ≤ (M.comap (QuotientGroup.mk' N))) :
-    K.index = (M.comap (QuotientGroup.mk' N)).index * Nat.card N := by
+    K.index = (Nat.card N) * (M.comap (QuotientGroup.mk' N)).index := by
+  rw [← Subgroup.relIndex_mul_index hKH]
+  simp only [mul_eq_mul_right_iff]
+  left
   sorry
 
 /-- Given a finite group `G` and a nontrivial normal subgroup `N` we have that the order
@@ -411,7 +399,7 @@ lemma induction_pi_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgrou
 
 lemma induction_hall_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
     {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M) :
-    IsPiPrimeNumber s (M.comap (QuotientGroup.mk' N)).index := by
+    IsPiNumber sᶜ (M.comap (QuotientGroup.mk' N)).index := by
   rw [M.index_comap_of_surjective QuotientGroup.mk_surjective]
   exact hall_pi_prime_index hM
 
@@ -426,9 +414,9 @@ lemma induction_pi_subgroup_p_not_in_s {G : Type*} [Group G] [Finite G] {N K : S
 lemma induction_hall_subgroup_p_not_in_s {G : Type*} [Group G] [Finite G] {N K : Subgroup G}
     [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hN : Nat.card N = p ^ a)
     (hK : Nat.card K = Nat.card M) (hKH : K ≤ M.comap (QuotientGroup.mk' N))
-    (hM : IsHallPiSubgroup s M) (hp : p ∉ s) (hpprime : p.Prime) : IsPiPrimeNumber s K.index := by
+    (hM : IsHallPiSubgroup s M) (hp : p ∉ s) (hpprime : p.Prime) : IsPiNumber sᶜ K.index := by
   rw [step10' hN hK hM hp hpprime hKH, M.index_comap_of_surjective QuotientGroup.mk_surjective, hN]
-  exact pi_prime_num_clos_mul (hall_pi_prime_index hM) (in_pi_prime_is_pi_prime_num hp hpprime)
+  exact pi_num_clos_mul (in_pi_is_pi_num hp hpprime) (hall_pi_prime_index hM)
 
 /-- For any group `G` and set `s : Set ℕ` we have that `⊥ : Subgroup G` is
 a π-subgroup for `s`. -/
@@ -439,9 +427,9 @@ lemma induction_base_pi {G : Type*} [Group G] (s : Set ℕ) : IsPiSubgroup s (�
 /-- For any group `G` with order less than or equal to one, and set `s : Set ℕ` we have
 that the index of `⊥ : Subgroup G` in `G` is a π'-number. -/
 lemma induction_base_hall {G : Type*} [Group G] [Finite G] (s : Set ℕ)
-    (hN : Nat.card G ≤ 1) : IsPiPrimeNumber s ((⊥ : Subgroup G).index) := by
+    (hN : Nat.card G ≤ 1) : IsPiNumber sᶜ ((⊥ : Subgroup G).index) := by
   rw [Subgroup.index_bot, le_antisymm hN NeZero.one_le] -- [Group G] gives instance of [Nonempty G]
-  exact one_is_pi_prime_num s
+  exact one_is_pi_num
 
 lemma induction_base_case {G : Type*} [Group G] [Finite G] (s : Set ℕ)
 (hN : Nat.card G ≤ 1) : ∃ H : Subgroup G, IsHallPiSubgroup s H :=
