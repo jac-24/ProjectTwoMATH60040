@@ -126,57 +126,55 @@ lemma hall_pi_subgroup_hall_subgroup {G : Type*} [Group G] {s : Set ℕ} {H : Su
     (h : IsHallPiSubgroup s H) : IsHallSubgroup H :=
   (hall_pi_subgroup_pi_subgroup h).pi_num_pi_prime_num_coprime (hall_pi_prime_index h)
 
-class NonTrivNormal {G : Type*} [Group G] (N : Subgroup G) : Prop where
-  normal : N.Normal
-  not_bot : N ≠ ⊥
-
-lemma what'' (G : Type*) [Group G] [Finite G] [Nontrivial G] :
-    ∃ N : Subgroup G, Minimal (NonTrivNormal) N := by
-  apply exists_minimal_of_wellFoundedLT
-  exact Exists.intro ⊤ ⟨Subgroup.normal_top, top_ne_bot⟩
-
-def Subgroup.MinNormal {G : Type*} [Group G] (N : Subgroup G) : Prop :=
-  Minimal (NonTrivNormal) N
-
--- instance []
-
 /-- Given a group `G` we say that `N : Subgroup G` is a minimal normal subgroup
 if it is nontrivial, normal, and minimal with respect to subgroup inclusion. -/
-def Subgroup.minNormal {G : Type*} [Group G] (N : Subgroup G) : Prop :=
-  Minimal (fun H ↦ H.Normal ∧ H ≠ ⊥) N
+class Subgroup.MinNormal {G : Type*} [Group G] (N : Subgroup G) : Prop where
+  min : Minimal (fun H ↦ H.Normal ∧ H ≠ ⊥) N
 
-lemma Subgroup.minNormal.is_min_norm_is_non_triv_norm {G : Type*} [Group G] {N : Subgroup G}
-    (hN : N.minNormal) : N.Normal ∧ N ≠ ⊥ := hN.1
+@[simp]
+lemma Subgroup.is_min_norm_iff {G : Type*} [Group G] {N : Subgroup G} :
+    N.MinNormal ↔ Minimal (fun H ↦ H.Normal ∧ H ≠ ⊥) N := by
+  refine ⟨?_, ?_⟩
+  · refine fun hN ↦ hN.min
+  · refine fun hN ↦ ⟨hN⟩
 
-lemma Subgroup.minNormal.is_min_norm_norm {G : Type*} [Group G] {N : Subgroup G}
-    (hN : N.minNormal) : N.Normal := (hN.is_min_norm_is_non_triv_norm).1
+lemma Subgroup.MinNormal.is_min {G : Type*} [Group G] {N : Subgroup G} (hN : N.MinNormal) :
+    Minimal (fun H ↦ H.Normal ∧ H ≠ ⊥) N := hN.min
 
-lemma Subgroup.minNormal.is_min_norm_not_bot {G : Type*} [Group G] {N : Subgroup G}
-    (hN : N.minNormal) : N ≠ ⊥ := (hN.is_min_norm_is_non_triv_norm).2
+lemma Subgroup.MinNormal.is_min_norm_is_non_triv_norm {G : Type*} [Group G] {N : Subgroup G}
+    (hN : N.MinNormal) : N.Normal ∧ N ≠ ⊥ := hN.min.prop
+
+instance Subgroup.MinNormal.min_norm_is_norm {G : Type*} [Group G] {N : Subgroup G}
+    [hN : N.MinNormal] : N.Normal := hN.is_min_norm_is_non_triv_norm.1
+
+lemma Subgroup.MinNormal.min_norm_not_bot {G : Type*} [Group G] {N : Subgroup G}
+    (hN : N.MinNormal) : N ≠ ⊥ := hN.is_min_norm_is_non_triv_norm.2
 
 /-- In any finite nontrivial group `G` we have that there exists a minimal normal subgroup
 of `G`. -/
-theorem exists_min_norm_subgroup (G : Type*) [Group G] [Finite G] [Nontrivial G] :
-    ∃ N : Subgroup G, N.minNormal := by
-  apply exists_minimal_of_wellFoundedLT
-  exact Exists.intro ⊤ ⟨Subgroup.normal_top, top_ne_bot⟩
+lemma exists_min_norm_subgroup (G : Type*) [Group G] [Finite G] [Nontrivial G] :
+    ∃ N : Subgroup G, N.MinNormal := by
+  rcases exists_minimal_of_wellFoundedLT (fun (H : Subgroup G) ↦ H.Normal ∧ H ≠ ⊥)
+    (Exists.intro ⊤ ⟨Subgroup.normal_top, top_ne_bot⟩) with ⟨N, hN⟩
+  refine Exists.intro N ?_
+  simpa
 
 /-- Given a group `G` and a minimal normal subgroup `N : Subgroup G` we have that
 for any `K : Subgroup G` normal in `G` and contained in `N`, either `K = ⊥` or
 `K = N`. -/
-lemma Subgroup.minNormal.in_min_norm_bot_or_equal {G : Type*} [Group G] {N : Subgroup G}
-    (hN : N.minNormal) {K : Subgroup G} [hK : K.Normal] (hKN : K ≤ N) :
+lemma Subgroup.MinNormal.in_min_norm_bot_or_equal {G : Type*} [Group G] {N : Subgroup G}
+    (hN : N.MinNormal) {K : Subgroup G} [hK : K.Normal] (hKN : K ≤ N) :
     K = ⊥ ∨ K = N := by
   by_cases h : K = ⊥
   · refine Or.inl h
-  · refine Or.inr (le_antisymm hKN (hN.2 ⟨hK, h⟩ hKN))
+  · refine Or.inr (le_antisymm hKN (hN.is_min.le_of_le ⟨hK, h⟩ hKN))
 
-lemma Subgroup.minNormal.in_min_norm_not_bot {G : Type*} [Group G] {N : Subgroup G}
-    (hN : N.minNormal) {K : Subgroup G} [K.Normal] (hK : K ≠ ⊥) (hKN : K ≤ N) : K = N :=
+lemma Subgroup.MinNormal.in_min_norm_not_bot {G : Type*} [Group G] {N : Subgroup G}
+    (hN : N.MinNormal) {K : Subgroup G} [K.Normal] (hK : K ≠ ⊥) (hKN : K ≤ N) : K = N :=
   (hN.in_min_norm_bot_or_equal hKN).resolve_left hK
 
-lemma Subgroup.minNormal.in_min_norm_eq_bot {G : Type*} [Group G] {N : Subgroup G}
-    (hN : N.minNormal) {K : Subgroup G} [K.Normal] (hK : K ≠ N) (hKN : K ≤ N) : K = ⊥ :=
+lemma Subgroup.MinNormal.in_min_norm_eq_bot {G : Type*} [Group G] {N : Subgroup G}
+    (hN : N.MinNormal) {K : Subgroup G} [K.Normal] (hK : K ≠ N) (hKN : K ≤ N) : K = ⊥ :=
   (hN.in_min_norm_bot_or_equal hKN).resolve_right hK
 
 open scoped IsMulCommutative in
@@ -221,10 +219,10 @@ instance pow_subgroup_is_char (G : Type*) [Group G] [IsMulCommutative G] (p : �
 
 /-- Given a solvable group `G` and `N : Subgroup G` a minimal normal subgroup of `G` we
 have that `N` is commutative. -/
-theorem min_norm_in_solv_is_comm {G : Type*} [Group G] {N : Subgroup G} [N.Normal]
-    [Group.IsSolvable G] (hN : N.minNormal) : IsMulCommutative N := by
+theorem min_norm_in_solv_is_comm {G : Type*} [Group G] {N : Subgroup G}
+    [Group.IsSolvable G] (hN : N.MinNormal) : IsMulCommutative N := by
   refine Subgroup.commutator_self_eq_bot_iff.1 (hN.in_min_norm_eq_bot ?_ N.commutator_le_self)
-  exact ne_of_lt (Group.IsSolvable.commutator_lt_of_ne_bot (hN.is_min_norm_not_bot))
+  exact ne_of_lt (Group.IsSolvable.commutator_lt_of_ne_bot (hN.min_norm_not_bot))
 
 /-- In a commutative group `G`, we have that if `p ∣ Nat.card G`, where `p : ℕ` is some prime,
 then `PowSubgroup p G` is not the trivial subgroup. -/
@@ -261,15 +259,15 @@ lemma subgroup_not_bot_subtype_not_bot {G : Type*} [Group G] {H : Subgroup G} {K
 
 @[simp]
 lemma pow_subgroup_is_whole_subgroup {G : Type*} [Group G] [Finite G] {N : Subgroup G}
-    [Group.IsSolvable G] [IsMulCommutative N] {p : ℕ} (hN : N.minNormal)
+    [Group.IsSolvable G] [IsMulCommutative N] {p : ℕ} (hN : N.MinNormal)
     (hpdiv : p ∣ Nat.card N) (hpprime : p.Prime) : (PowSubgroup p N).map N.subtype = N := by
-  let : N.Normal := hN.is_min_norm_norm
+  let : N.Normal := hN.min_norm_is_norm
   exact hN.in_min_norm_not_bot (subgroup_not_bot_subtype_not_bot
     (pow_subgroup_divisor_not_bot hpdiv hpprime)) (N.map_subtype_le (PowSubgroup p N))
 
 -- Don't need this but think about if want to keep it.
 lemma pow_subgroup_whole_group_order {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
-    [Group.IsSolvable G] [IsMulCommutative N] {p : ℕ} (hN : N.minNormal)
+    [Group.IsSolvable G] [IsMulCommutative N] {p : ℕ} (hN : N.MinNormal)
     (hpdiv : p ∣ Nat.card N) (hpprime : p.Prime) {x : N} : x ^ p = 1 := by
   rcases x with ⟨a, ha⟩
   rw [← pow_subgroup_is_whole_subgroup hN hpdiv hpprime] at ha
@@ -280,11 +278,11 @@ lemma pow_subgroup_whole_group_order {G : Type*} [Group G] [Finite G] {N : Subgr
 
 /-- Given a solvable group `G` and a minimal normal subgroup `N` we have that `N` has
 prime power order. -/
-theorem prime_power_order {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
-    [Group.IsSolvable G] (hN : N.minNormal) :
+theorem prime_power_order {G : Type*} [Group G] [Finite G] {N : Subgroup G}
+    [Group.IsSolvable G] (hN : N.MinNormal) :
     ∃ p n : ℕ, p.Prime ∧ Nat.card N = p ^ n := by
   let : IsMulCommutative N := min_norm_in_solv_is_comm hN
-  rcases non_triv_subgroup_has_prime_div (hN.is_min_norm_not_bot) with ⟨p, hpprime, hpdiv⟩
+  rcases non_triv_subgroup_has_prime_div (hN.min_norm_not_bot) with ⟨p, hpprime, hpdiv⟩
   rcases pow_subgroup_order_prime N hpprime with ⟨n, hn⟩
   refine Exists.intro p (Exists.intro n ⟨hpprime, ?_⟩)
   simp only [← hn, ← pow_subgroup_is_whole_subgroup hN hpdiv hpprime]
@@ -298,7 +296,7 @@ lemma not_bot_power_ge_zero {G : Type*} [Group G] {p n : ℕ} {N : Subgroup G} (
   exact hN hNp
 
 lemma prime_power_order' {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
-    [Group.IsSolvable G] (hN : N.minNormal) :
+    [Group.IsSolvable G] (hN : N.MinNormal) :
     ∃ p n : ℕ, p.Prime ∧  0 < n ∧ Nat.card N = p ^ n := by
   rcases prime_power_order hN with ⟨p, n, ⟨hpprime, hpN⟩⟩
   refine Exists.intro p (Exists.intro n ⟨hpprime, ⟨?_, hpN⟩⟩)
@@ -449,7 +447,6 @@ theorem hall_existence (G : Type*) [Group G] [Finite G] [Group.IsSolvable G] (s 
   · rw [← hcard] at h hind
     let : Nontrivial G := Finite.one_lt_card_iff_nontrivial.1 h
     rcases exists_min_norm_subgroup G with ⟨N, hN⟩
-    let : N.Normal := hN.is_min_norm_norm
     rcases prime_power_order' hN with ⟨p, a, ⟨hpprime, ha, haN⟩⟩
     rcases hind (Nat.card (G ⧸ N)) (order_quotient_lt_order_group_prime hpprime ha haN) (G ⧸ N)
       rfl with ⟨M, hM⟩
