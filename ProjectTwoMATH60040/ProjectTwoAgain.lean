@@ -6,15 +6,9 @@ Authors: Jibreel Chaudhry
 
 module
 
-public import Mathlib.Tactic
-public import Mathlib.Data.Nat.Prime.Defs
-public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.SchurZassenhaus
-public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.Solvable
-public import Mathlib.GroupTheory.Sylow
-public import Mathlib.Order.Radical
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 
 /-!
