@@ -1,13 +1,23 @@
-# ProjectTwoMATH60040
+# Project Two
 
-## GitHub configuration
+In this file I prove Hall's existence theorem which states that every finite solvable group
+contains a Hall π-subgroup.
 
-To set up your new GitHub repository, follow these steps:
+## Main definitions
 
-* Under your repository name, click **Settings**.
-* In the **Actions** section of the sidebar, click "General".
-* Check the box **Allow GitHub Actions to create and approve pull requests**.
-* Click the **Pages** section of the settings sidebar.
-* In the **Source** dropdown menu, select "GitHub Actions".
+- `IsPiSubgroup` : This is a subgroup which has order a π-number.
+- `IsHallPiSubgroup` : This is a subgroup which is a π-subgroup and whose index
+is a π'-number.
+- `Subgroup.MinNorm` : This is a nontrivial normal subgroup which is minimal with respect
+to inclusion of subgroups.
 
-After following the steps above, you can remove this section from the README file.
+## Main results
+
+- `prime_power_order` : Given `G` a finite solvable group and `N : Subgroup G` minimal normal
+we have that `N` has prime power order.
+- `hall_existence` : Given `G` a finite solvable group and `s : Set ℕ` we have that there exists
+a Hall π-subgroup of `G`.
+
+## References
+- [I. Martin Isaacs. Finite Group Theory, volume 92 of Graduate Studies in Mathematics. American
+Mathematical Society.]
