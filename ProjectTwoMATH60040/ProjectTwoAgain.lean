@@ -28,7 +28,7 @@ contains a Hall π-subgroup.
 - `IsPiSubgroup` : This is a subgroup which has order a π-number.
 - `IsHallPiSubgroup` : This is a subgroup which is a π-subgroup and whose index
 is a π'-number.
-- `Subgroup.minNorm` : This is a nontrivial normal subgroup which is minimal with respect
+- `Subgroup.MinNorm` : This is a nontrivial normal subgroup which is minimal with respect
 to inclusion of subgroups.
 
 ## Main results
@@ -112,7 +112,7 @@ lemma hall_subgroup_coprime_index {G : Type*} [Group G] (H : Subgroup G) :
 its index in `G` is a π'-number (with respect to the set `s`). -/
 structure IsHallPiSubgroup {G : Type*} [Group G] (s : Set ℕ) (H : Subgroup G) where
   pi_subgroup : IsPiSubgroup s H
-  hall_subgroup : IsPiNumber sᶜ (H.index)
+  hall_subgroup : IsPiNumber sᶜ H.index
 
 lemma hall_pi_prime_index {G : Type*} [Group G] {s : Set ℕ} {H : Subgroup G}
     (h : IsHallPiSubgroup s H) : IsPiNumber sᶜ (H.index) := h.hall_subgroup
@@ -133,10 +133,8 @@ class Subgroup.MinNormal {G : Type*} [Group G] (N : Subgroup G) : Prop where
 
 @[simp]
 lemma Subgroup.is_min_norm_iff {G : Type*} [Group G] {N : Subgroup G} :
-    N.MinNormal ↔ Minimal (fun H ↦ H.Normal ∧ H ≠ ⊥) N := by
-  refine ⟨?_, ?_⟩
-  · refine fun hN ↦ hN.min
-  · refine fun hN ↦ ⟨hN⟩
+    N.MinNormal ↔ Minimal (fun H ↦ H.Normal ∧ H ≠ ⊥) N :=
+  ⟨fun hN ↦ hN.min, fun hN ↦ ⟨hN⟩⟩
 
 lemma Subgroup.MinNormal.is_min {G : Type*} [Group G] {N : Subgroup G} (hN : N.MinNormal) :
     Minimal (fun H ↦ H.Normal ∧ H ≠ ⊥) N := hN.min
@@ -149,6 +147,10 @@ instance Subgroup.MinNormal.min_norm_is_norm {G : Type*} [Group G] {N : Subgroup
 
 lemma Subgroup.MinNormal.min_norm_not_bot {G : Type*} [Group G] {N : Subgroup G}
     (hN : N.MinNormal) : N ≠ ⊥ := hN.is_min_norm_is_non_triv_norm.2
+
+lemma Subgroup.MinNormal.min_norm_card_ge_one {G : Type*}
+    [Finite G] [Group G] {N : Subgroup G} (hN : N.MinNormal) : 1 < Nat.card N := by
+  simpa [N.one_lt_card_iff_ne_bot] using hN.min_norm_not_bot
 
 /-- In any finite nontrivial group `G` we have that there exists a minimal normal subgroup
 of `G`. -/
@@ -237,8 +239,8 @@ lemma pow_subgroup_divisor_not_bot {G : Type*} [Finite G] [Group G] [IsMulCommut
 
 /-- In a finite group `G` we have that for any nontrivial subgroup `H`, there exists some `p : ℕ`
 prime such that `p ∣ Nat.card H`. -/
-lemma non_triv_subgroup_has_prime_div {G : Type*} [Group G] {H : Subgroup G} [Finite G]
-    (h : H ≠ ⊥) : ∃ p : ℕ, Nat.Prime p ∧ p ∣ Nat.card H := by
+lemma non_triv_subgroup_has_prime_div {G : Type*} [Group G] {H : Subgroup G} (h : H ≠ ⊥) :
+    ∃ p : ℕ, Nat.Prime p ∧ p ∣ Nat.card H := by
   apply Nat.ne_one_iff_exists_prime_dvd.1
   simp only [ne_eq, Subgroup.card_eq_one]
   exact h
@@ -246,7 +248,7 @@ lemma non_triv_subgroup_has_prime_div {G : Type*} [Group G] {H : Subgroup G} [Fi
 open scoped IsMulCommutative in
 /-- For a finite group `G`, `N` a subgroup of `G`, and any `p : ℕ` we have that
 `PowSubgroup p N` is normal in `G`. -/
-instance pow_subgroup_normal_in_larger_group {G : Type*} [Group G] [Finite G] (p : ℕ)
+instance pow_subgroup_normal_in_larger_group {G : Type*} [Group G] (p : ℕ)
     (N : Subgroup G) [N.Normal] [IsMulCommutative N] :
     ((PowSubgroup p N).map N.subtype).Normal :=
   ConjAct.normal_of_characteristic_of_normal
@@ -259,22 +261,11 @@ lemma subgroup_not_bot_subtype_not_bot {G : Type*} [Group G] {H : Subgroup G} {K
 
 @[simp]
 lemma pow_subgroup_is_whole_subgroup {G : Type*} [Group G] [Finite G] {N : Subgroup G}
-    [Group.IsSolvable G] [IsMulCommutative N] {p : ℕ} (hN : N.MinNormal)
-    (hpdiv : p ∣ Nat.card N) (hpprime : p.Prime) : (PowSubgroup p N).map N.subtype = N := by
+    [IsMulCommutative N] {p : ℕ} (hN : N.MinNormal) (hpdiv : p ∣ Nat.card N) (hpprime : p.Prime) :
+    (PowSubgroup p N).map N.subtype = N := by
   let : N.Normal := hN.min_norm_is_norm
   exact hN.in_min_norm_not_bot (subgroup_not_bot_subtype_not_bot
     (pow_subgroup_divisor_not_bot hpdiv hpprime)) (N.map_subtype_le (PowSubgroup p N))
-
--- Don't need this but think about if want to keep it.
-lemma pow_subgroup_whole_group_order {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
-    [Group.IsSolvable G] [IsMulCommutative N] {p : ℕ} (hN : N.MinNormal)
-    (hpdiv : p ∣ Nat.card N) (hpprime : p.Prime) {x : N} : x ^ p = 1 := by
-  rcases x with ⟨a, ha⟩
-  rw [← pow_subgroup_is_whole_subgroup hN hpdiv hpprime] at ha
-  simp only [Subgroup.mem_map, in_pow_subgroup, Subgroup.subtype_apply, Subtype.exists,
-    SubmonoidClass.mk_pow, Subgroup.mk_eq_one, exists_and_left, exists_prop,
-    exists_eq_right_right] at ha ⊢
-  exact ha.1
 
 /-- Given a solvable group `G` and a minimal normal subgroup `N` we have that `N` has
 prime power order. -/
@@ -287,20 +278,6 @@ theorem prime_power_order {G : Type*} [Group G] [Finite G] {N : Subgroup G}
   refine Exists.intro p (Exists.intro n ⟨hpprime, ?_⟩)
   simp only [← hn, ← pow_subgroup_is_whole_subgroup hN hpdiv hpprime]
   exact Subgroup.card_subtype N (PowSubgroup p N)
-
-lemma not_bot_power_ge_zero {G : Type*} [Group G] {p n : ℕ} {N : Subgroup G} (hN : N ≠ ⊥)
-    (hNp : Nat.card N = p ^ n) : 0 < n := by
-  by_contra h
-  simp only [not_lt, nonpos_iff_eq_zero] at h
-  simp only [h, pow_zero, Subgroup.card_eq_one] at hNp
-  exact hN hNp
-
-lemma prime_power_order' {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
-    [Group.IsSolvable G] (hN : N.MinNormal) :
-    ∃ p n : ℕ, p.Prime ∧  0 < n ∧ Nat.card N = p ^ n := by
-  rcases prime_power_order hN with ⟨p, n, ⟨hpprime, hpN⟩⟩
-  refine Exists.intro p (Exists.intro n ⟨hpprime, ⟨?_, hpN⟩⟩)
-  sorry -- Easy to do, want clean way
 
 lemma subgroupOf_card {G : Type*} [Group G] {N H : Subgroup G}
     (hNH : N ≤ H) : Nat.card (N.subgroupOf H) = Nat.card N :=
@@ -321,32 +298,26 @@ lemma card_quotient_mul_card_norm_eq_card_comap {G : Type*} [Group G] {N : Subgr
   rw [← subgroupOf_card (QuotientGroup.le_comap_mk' N M), ← relIndex_quotient_ker M,
     Subgroup.relIndex, Subgroup.index_mul_card]
 
-lemma step4' {G : Type*} [Group G] {N : Subgroup G} [N.Normal] {M : Subgroup (G ⧸ N)}
-    {s : Set ℕ} (hM : IsHallPiSubgroup s M) (hN : IsPiNumber sᶜ (Nat.card N)) :
-    (Nat.card N).Coprime (N.relIndex (M.comap (QuotientGroup.mk' N))) := by
-  rw [relIndex_quotient_ker]
-  exact hN.pi_num_pi_prime_num_coprime' (hall_pi_subgroup_pi_subgroup hM)
-
-lemma step4'' {G : Type*} [Group G] {N : Subgroup G} [N.Normal] {M : Subgroup (G ⧸ N)}
-    {s : Set ℕ} (hM : IsHallPiSubgroup s M) (hN : IsPiNumber sᶜ (Nat.card N)) :
+lemma quotient_coprime_index {G : Type*} [Group G] {N : Subgroup G} [N.Normal]
+    {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
+    (hN : IsPiNumber sᶜ (Nat.card N)) :
     (Nat.card (N.subgroupOf (M.comap (QuotientGroup.mk' N)))).Coprime
     ((N.relIndex (M.comap (QuotientGroup.mk' N)))) := by
-  rw [subgroupOf_card ?_]
-  · exact step4' hM hN
-  · exact QuotientGroup.le_comap_mk' N M
+  rw [subgroupOf_card (QuotientGroup.le_comap_mk' N M), relIndex_quotient_ker]
+  exact hN.pi_num_pi_prime_num_coprime' (hall_pi_subgroup_pi_subgroup hM)
 
-lemma schur_zass_quotient {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
+lemma schur_zass_quotient {G : Type*} [Group G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
     (hN : IsPiNumber sᶜ (Nat.card N)) : ∃ K : Subgroup (M.comap (QuotientGroup.mk' N)),
     Nat.card K * Nat.card N = Nat.card (M.comap (QuotientGroup.mk' N)) := by
   have : Nat.card (N.subgroupOf (M.comap (QuotientGroup.mk' N))) = Nat.card N := by
     exact subgroupOf_card (QuotientGroup.le_comap_mk' N M)
   rcases (N.subgroupOf (M.comap (QuotientGroup.mk' N))).exists_left_complement'_of_coprime
-    (step4'' hM hN) with ⟨K, hK⟩
+    (quotient_coprime_index hM hN) with ⟨K, hK⟩
   refine Exists.intro K ?_
   rw [← subgroupOf_card (QuotientGroup.le_comap_mk' N M), Subgroup.IsComplement'.card_mul_card hK]
 
-lemma schur_zass_quotient' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
+lemma schur_zass_quotient' {G : Type*} [Group G] [Finite G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
     (hN : IsPiNumber sᶜ (Nat.card N)) : ∃ K : Subgroup (M.comap (QuotientGroup.mk' N)),
     Nat.card K = Nat.card M := by
@@ -358,7 +329,7 @@ lemma schur_zass_quotient' {G : Type*} [Group G] [Finite G] [Group.IsSolvable G]
 `N : Subgroup G` such that `|N|` is a π'-number, and `M : Subgroup (G ⧸ N)` such that
 `M` is a Hall π-subgroup we have that there exists `K : Subgroup G` such that `|K| = |M|`
 and `K ≤ H` where `H : Subgroup G` such that `H / N = M`. -/
-lemma schur_zass_whole_group {G : Type*} [Group G] [Finite G] [Group.IsSolvable G] {N : Subgroup G}
+lemma schur_zass_whole_group {G : Type*} [Group G] [Finite G] {N : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M)
     (hN : IsPiNumber sᶜ (Nat.card N)) : ∃ K : Subgroup G, (Nat.card K = Nat.card M)
     ∧ (K ≤ M.comap (QuotientGroup.mk' N)) := by
@@ -383,31 +354,29 @@ lemma index_eq_normal_mul_quotient_index {G : Type*} [Group G] [Finite G] {N K :
 /-- Given a finite group `G` and a nontrivial normal subgroup `N` we have that the order
 of `G ⧸ N` is strictly less than the order of `G`. -/
 lemma order_quotient_lt_order_group {G : Type*} [Group G] [Finite G] {N : Subgroup G}
-    [N.Normal] (hN : 1 < Nat.card N) : Nat.card (G ⧸ N) < Nat.card G := by
+    (hN : 1 < Nat.card N) : Nat.card (G ⧸ N) < Nat.card G := by
   rw [N.card_eq_card_quotient_mul_card_subgroup]
   simpa
 
-lemma order_quotient_lt_order_group_prime {G : Type*} [Group G] [Finite G] {N : Subgroup G}
-    [N.Normal] {p a : ℕ} (hpprime : p.Prime) (ha : 0 < a) (hN : Nat.card N = p ^ a) :
-    Nat.card (G ⧸ N) < Nat.card G := by
+lemma order_quotient_lt_order_group_min_norm {G : Type*} [Group G] [Finite G]
+    {N : Subgroup G} [hN : N.MinNormal] : Nat.card (G ⧸ N) < Nat.card G := by
   apply order_quotient_lt_order_group
-  rw [hN]
-  exact Nat.one_lt_pow ((a.ne_zero_iff_zero_lt).2 ha) hpprime.one_lt
+  exact hN.min_norm_card_ge_one
 
-lemma induction_pi_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
+lemma induction_pi_subgroup_p_in_s {G : Type*} [Group G] {N : Subgroup G} [N.Normal]
     {p a : ℕ} {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hN : Nat.card N = p ^ a)
     (hM : IsHallPiSubgroup s M) (hp : p ∈ s) (hpprime : p.Prime) :
     IsPiSubgroup s (M.comap (QuotientGroup.mk' N)) := by
   rw [pi_subgroup_pi_num, ← card_quotient_mul_card_norm_eq_card_comap M, hN]
   exact (hall_pi_subgroup_pi_subgroup hM).pi_num_clos_mul (in_pi_is_pi_num hp hpprime)
 
-lemma induction_hall_subgroup_p_in_s {G : Type*} [Group G] [Finite G] {N : Subgroup G} [N.Normal]
+lemma induction_hall_subgroup_p_in_s {G : Type*} [Group G] {N : Subgroup G} [N.Normal]
     {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hM : IsHallPiSubgroup s M) :
     IsPiNumber sᶜ (M.comap (QuotientGroup.mk' N)).index := by
   rw [M.index_comap_of_surjective QuotientGroup.mk_surjective]
   exact hall_pi_prime_index hM
 
-lemma induction_pi_subgroup_p_not_in_s {G : Type*} [Group G] [Finite G] {N K : Subgroup G}
+lemma induction_pi_subgroup_p_not_in_s {G : Type*} [Group G] {N K : Subgroup G}
     [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ} (hK : Nat.card K = Nat.card M)
     (hM : IsHallPiSubgroup s M) : IsPiSubgroup s K := by
   rw [pi_subgroup_pi_num, hK]
@@ -447,8 +416,8 @@ theorem hall_existence (G : Type*) [Group G] [Finite G] [Group.IsSolvable G] (s 
   · rw [← hcard] at h hind
     let : Nontrivial G := Finite.one_lt_card_iff_nontrivial.1 h
     rcases exists_min_norm_subgroup G with ⟨N, hN⟩
-    rcases prime_power_order' hN with ⟨p, a, ⟨hpprime, ha, haN⟩⟩
-    rcases hind (Nat.card (G ⧸ N)) (order_quotient_lt_order_group_prime hpprime ha haN) (G ⧸ N)
+    rcases prime_power_order hN with ⟨p, a, ⟨hpprime, haN⟩⟩
+    rcases hind (Nat.card (G ⧸ N)) (order_quotient_lt_order_group_min_norm) (G ⧸ N)
       rfl with ⟨M, hM⟩
     let H := M.comap (QuotientGroup.mk' N)
     by_cases hs : p ∈ s
