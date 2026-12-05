@@ -172,11 +172,11 @@ lemma Subgroup.in_min_norm_bot_or_equal [hN : N.MinNormal] {K : Subgroup G} [hK 
   · refine Or.inl h
   · refine Or.inr (le_antisymm hKN (hN.is_min.le_of_le ⟨hK, h⟩ hKN))
 
-lemma Subgroup.in_min_norm_not_bot {N : Subgroup G} [hN : N.MinNormal] {K : Subgroup G}
+lemma Subgroup.in_min_norm_not_bot {N : Subgroup G} [N.MinNormal] {K : Subgroup G}
     [K.Normal] (hK : K ≠ ⊥) (hKN : K ≤ N) : K = N :=
   (N.in_min_norm_bot_or_equal hKN).resolve_left hK
 
-lemma Subgroup.in_min_norm_eq_bot {N : Subgroup G} [hN : N.MinNormal] {K : Subgroup G}
+lemma Subgroup.in_min_norm_eq_bot {N : Subgroup G} [N.MinNormal] {K : Subgroup G}
     [K.Normal] (hK : K ≠ N) (hKN : K ≤ N) : K = ⊥ :=
   (N.in_min_norm_bot_or_equal hKN).resolve_right hK
 
@@ -418,4 +418,3 @@ theorem hall_existence [Finite G] [Group.IsSolvable G] (s : Set ℕ) :
         induction_hall_subgroup_p_not_in_s haN hK hKH hM hs hpprime⟩
   · rw [not_lt, ← hcard] at h
     exact induction_base_case s h
-
