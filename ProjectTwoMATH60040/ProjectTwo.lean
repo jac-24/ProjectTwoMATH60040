@@ -79,7 +79,7 @@ open scoped IsMulCommutative in
 lemma mul_pow_is_one [IsMulCommutative H] {p : ℕ} {a b : G} (ha : a ∈ H) (hb : b ∈ H)
     (hap : a ^ p = 1) (hbp : b ^ p = 1) : (a * b) ^ p = 1 := by
   rw [Commute.mul_pow, hap, hbp, mul_one]
-  
+
 
 
 lemma inv_pow_is_one {p : ℕ} {a : G} (ha : a ^ p = 1) : (a⁻¹) ^ p = 1 := by
@@ -127,7 +127,8 @@ f preserves multiplication.
 -- zpowGroupHom
 -- Characteristic in H not G. Cannot really write this though, Subgroup.characteristic takes
 -- G as the group as H : Subgroup G
-lemma powsubgroup_is_char [IsMulCommutative H] (p : ℕ) : Subgroup.Characteristic (PowSubgroup H p) := by
+lemma powsubgroup_is_char [IsMulCommutative H] (p : ℕ) : Subgroup.Characteristic (PowSubgroup H p)
+    := by
   apply Subgroup.characteristic_iff_map_le.2
   intro f x ⟨y, hy, hyx⟩
   simp only [SetLike.mem_coe, in_pow_subgroup] at hy ⊢
@@ -150,7 +151,7 @@ lemma non_triv_subgr_has_prime_div [Finite G] (h : H ≠ ⊥) :
   simp only [ne_eq, Subgroup.card_eq_one]
   exact h
 
-lemma pow_subgroup_not_bot [Finite G] {p : ℕ} {N : Subgroup G} [CommGroup N]
+lemma pow_subgroup_not_bot [Finite G] {p : ℕ} {N : Subgroup G} [IsMulCommutative N]
     (hp : Nat.Prime p) (hpN : p ∣ Nat.card N) (hNbot : N ≠ ⊥) :
     PowSubgroup N p ≠ ⊥ := by
   let : Fact p.Prime := ⟨hp⟩ -- check

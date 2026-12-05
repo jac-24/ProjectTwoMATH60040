@@ -297,8 +297,6 @@ lemma schur_zass_quotient [N.Normal] {M : Subgroup (G ⧸ N)} {s : Set ℕ}
     (hM : IsHallPiSubgroup s M) (hN : IsPiNumber sᶜ (Nat.card N)) :
     ∃ K : Subgroup (M.comap (QuotientGroup.mk' N)),
     Nat.card K * Nat.card N = Nat.card (M.comap (QuotientGroup.mk' N)) := by
-  have : Nat.card (N.subgroupOf (M.comap (QuotientGroup.mk' N))) = Nat.card N := by
-    exact subgroupOf_card (QuotientGroup.le_comap_mk' N M)
   rcases (N.subgroupOf (M.comap (QuotientGroup.mk' N))).exists_left_complement'_of_coprime
     (quotient_coprime_index hM hN) with ⟨K, hK⟩
   refine Exists.intro K ?_
