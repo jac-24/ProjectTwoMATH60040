@@ -209,22 +209,22 @@ variable (G) in
 /-- For a commutative group `G` and any `p : ℕ` we have that `PowSubgroup p G` is characteristic
 in `G`. -/
 instance pow_subgroup_is_char [IsMulCommutative G] (p : ℕ) : (PowSubgroup p G).Characteristic := by
-  refine Subgroup.characteristic_iff_map_le.2 (fun f x ⟨y, hy, hyx⟩ ↦ ?_)
+  refine Subgroup.characteristic_iff_map_le.mpr (fun f x ⟨y, hy, hyx⟩ ↦ ?_)
   simp only [SetLike.mem_coe, in_pow_subgroup] at hy ⊢
   rw [← hyx, ← map_pow, hy, map_one]
 
 /-- Given a solvable group `G` and `N : Subgroup G` a minimal normal subgroup of `G` we
 have that `N` is commutative. -/
-instance min_norm_in_solv_is_comm {N : Subgroup G} [Group.IsSolvable G] [hN : N.MinNormal] :
+instance min_norm_in_solv_is_comm [Group.IsSolvable G] [hN : N.MinNormal] :
     IsMulCommutative N := by
-  refine Subgroup.commutator_self_eq_bot_iff.1 (N.in_min_norm_eq_bot ?_ N.commutator_le_self)
+  refine Subgroup.commutator_self_eq_bot_iff.mp (N.in_min_norm_eq_bot ?_ N.commutator_le_self)
   exact ne_of_lt (Group.IsSolvable.commutator_lt_of_ne_bot (hN.min_norm_not_bot))
 
 /-- In a commutative group `G`, we have that if `p ∣ Nat.card G`, where `p : ℕ` is some prime,
 then `PowSubgroup p G` is not the trivial subgroup. -/
 lemma pow_subgroup_divisor_not_bot [Finite G] [IsMulCommutative G] {p : ℕ}
-    (h : p ∣ Nat.card G) (hp : Nat.Prime p) : PowSubgroup p G ≠ ⊥ := by
-  let : Fact p.Prime := ⟨hp⟩ -- Cauchy theorem uses instance of being prime
+    (h : p ∣ Nat.card G) (hpprime : Nat.Prime p) : PowSubgroup p G ≠ ⊥ := by
+  let : Fact p.Prime := ⟨hpprime⟩
   rcases exists_prime_orderOf_dvd_card' p h with ⟨x, hx⟩
   rw [orderOf_eq_prime_iff] at hx
   simp only [ne_eq, (PowSubgroup p G).ne_bot_iff_exists_ne_one, Subtype.exists, Subgroup.mk_eq_one,
@@ -235,7 +235,7 @@ lemma pow_subgroup_divisor_not_bot [Finite G] [IsMulCommutative G] {p : ℕ}
 prime such that `p ∣ Nat.card H`. -/
 lemma non_triv_subgroup_has_prime_div {H : Subgroup G} (h : H ≠ ⊥) :
     ∃ p : ℕ, Nat.Prime p ∧ p ∣ Nat.card H := by
-  apply Nat.ne_one_iff_exists_prime_dvd.1
+  apply Nat.ne_one_iff_exists_prime_dvd.mp
   simp only [ne_eq, Subgroup.card_eq_one]
   exact h
 
@@ -342,9 +342,8 @@ lemma order_quotient_lt_order_group [Finite G] (hN : 1 < Nat.card N) :
   simpa
 
 lemma order_quotient_lt_order_group_min_norm [Finite G] [N.MinNormal] :
-    Nat.card (G ⧸ N) < Nat.card G := by
-  apply order_quotient_lt_order_group
-  exact N.min_norm_card_ge_one
+    Nat.card (G ⧸ N) < Nat.card G :=
+  order_quotient_lt_order_group N.min_norm_card_ge_one
 
 lemma induction_pi_subgroup_p_in_s [N.Normal] {p a : ℕ} {M : Subgroup (G ⧸ N)}
     {s : Set ℕ} (hN : Nat.card N = p ^ a) (hM : IsHallPiSubgroup s M) (hp : p ∈ s)
@@ -395,7 +394,7 @@ theorem hall_existence [Finite G] [Group.IsSolvable G] (s : Set ℕ) :
   induction hcard : Nat.card G using Nat.strong_induction_on generalizing G with | ind n hind =>
   by_cases h : 1 < n
   · rw [← hcard] at h hind
-    let : Nontrivial G := Finite.one_lt_card_iff_nontrivial.1 h
+    let : Nontrivial G := Finite.one_lt_card_iff_nontrivial.mp h
     rcases exists_min_norm_subgroup G with ⟨N, hN⟩
     rcases N.prime_power_order with ⟨p, a, ⟨hpprime, haN⟩⟩
     rcases hind (Nat.card (G ⧸ N)) (order_quotient_lt_order_group_min_norm) (G ⧸ N)
