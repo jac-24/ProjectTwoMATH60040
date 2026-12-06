@@ -310,7 +310,7 @@ lemma schur_zass_quotient' [Finite G] [N.Normal] {M : Subgroup (G ⧸ N)}
   refine Exists.intro K (hK.resolve_right Nat.card_pos.ne')
 
 /-- This is an application of Schur Zassenhaus. It says that given `G` a finite group,
-`N : Subgroup G` such that `|N|` is a π'-number, and `M : Subgroup (G ⧸ N)` such that
+`N : Subgroup G` normal such that `|N|` is a π'-number, and `M : Subgroup (G ⧸ N)` such that
 `M` is a Hall π-subgroup we have that there exists `K : Subgroup G` such that `|K| = |M|`
 and `K ≤ H` where `H : Subgroup G` such that `H / N = M`. -/
 lemma schur_zass_whole_group [Finite G] [N.Normal] {M : Subgroup (G ⧸ N)}
@@ -321,6 +321,9 @@ lemma schur_zass_whole_group [Finite G] [N.Normal] {M : Subgroup (G ⧸ N)}
   rw [Subgroup.card_subtype]
   refine ⟨hK, Subgroup.map_subtype_le K⟩
 
+/-- Given `G` a finite group, `N K : Subgroup G` with `N` normal, and `M : Subgroup (G ⧸ N)`
+with `|K| = |M|` and `K ≤ H` where `H : Subgroup G` is such that `H / N = M`, we have
+that `|G : K| = |N| * |G : H|`. -/
 lemma index_eq_normal_mul_quotient_index [Finite G] {K : Subgroup G} [N.Normal]
     {M : Subgroup (G ⧸ N)} (hK : Nat.card K = Nat.card M)
     (hKH : K ≤ (M.comap (QuotientGroup.mk' N))) :
