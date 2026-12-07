@@ -382,7 +382,7 @@ lemma induction_base_pi (s : Set ℕ) : IsPiSubgroup s (⊥ : Subgroup G) := by
 that the index of `⊥ : Subgroup G` in `G` is a π'-number. -/
 lemma induction_base_hall [Finite G] (s : Set ℕ) (hN : Nat.card G ≤ 1) :
     IsPiNumber sᶜ ((⊥ : Subgroup G).index) := by
-  rw [Subgroup.index_bot, le_antisymm hN NeZero.one_le] -- [Group G] gives instance of [Nonempty G]
+  rw [Subgroup.index_bot, le_antisymm hN NeZero.one_le]
   exact one_is_pi_num sᶜ
 
 lemma induction_base_case [Finite G] (s : Set ℕ) (hN : Nat.card G ≤ 1) :
